@@ -41,10 +41,18 @@ if errorlevel 1 (
   adb.exe -s %IP% uninstall dev.mortal1.launcher
   adb.exe -s %IP% install "%DL%\Mortal1-Launcher.apk" || goto :fail
 )
-adb.exe -s %IP% shell cmd package set-home-activity dev.mortal1.launcher/.LauncherActivity
+echo.
+echo === Making it the HOME screen ===
+adb.exe -s %IP% shell cmd role add-role-holder --user 0 android.app.role.HOME dev.mortal1.launcher
+adb.exe -s %IP% shell cmd package set-home-activity --user 0 dev.mortal1.launcher/.LauncherActivity
+rem the Android TV remote service crash-loops without this permission (stock firmware bug)
+adb.exe -s %IP% shell pm grant com.google.android.tv.remote.service android.permission.BLUETOOTH_CONNECT 2>nul
+adb.exe -s %IP% shell cmd role get-role-holders --user 0 android.app.role.HOME
+adb.exe -s %IP% shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | findstr /c:"dev.mortal1.launcher" >nul
+if errorlevel 1 ( echo WARNING: HOME still points somewhere else - send me tv_launcher_check.txt ) else ( echo HOME is now the Mortal-1 launcher. )
 adb.exe -s %IP% shell input keyevent KEYCODE_HOME
 echo.
-echo Done. Press HOME on the remote to open the star map.
+echo Done. Press HOME on the remote to open the launcher.
 echo To go back to Android TV Home:  tv_launcher_restore.bat
 pause
 exit /b 0
