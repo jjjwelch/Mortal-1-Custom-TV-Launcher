@@ -38,7 +38,14 @@ final class Sectors {
     static final String VIDEO = "Video Apps", MUSIC = "Music Apps";
 
     /** Video Apps, Music Apps, All Apps, then sector -> apps in ORDER; empty groups dropped, apps sorted by label. */
-    static Map<String, List<AppEntry>> group(List<AppEntry> apps, IconPack pack) {
+    /** Whether the app belongs in a quick-access group before any user override. */
+    static boolean autoIn(String group, AppEntry a) {
+        if (group.equals(VIDEO)) return a.sector.equals("Streaming") || a.sector.equals("Players");
+        if (group.equals(MUSIC)) return a.sector.equals("Music");
+        return false;
+    }
+
+    static Map<String, List<AppEntry>> group(List<AppEntry> apps, IconPack pack, GroupOverrides ov) {
         Map<String, List<AppEntry>> out = new LinkedHashMap<>();
         List<AppEntry> all = new ArrayList<>(apps);
         all.sort((x, y) -> x.label.compareToIgnoreCase(y.label));
@@ -50,8 +57,8 @@ final class Sectors {
         for (AppEntry a : apps) {
             a.sector = assign(a, pack);
             out.get(a.sector).add(a);
-            if (a.sector.equals("Streaming") || a.sector.equals("Players")) video.add(a);
-            else if (a.sector.equals("Music")) music.add(a);
+            if (ov.contains(VIDEO, a, autoIn(VIDEO, a))) video.add(a);
+            if (ov.contains(MUSIC, a, autoIn(MUSIC, a))) music.add(a);
         }
         out.values().forEach(l -> l.sort((x, y) -> x.label.compareToIgnoreCase(y.label)));
         out.values().removeIf(List::isEmpty);

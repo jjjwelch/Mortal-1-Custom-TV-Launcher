@@ -25,10 +25,12 @@ import java.util.concurrent.Executors;
 /** 16:9 app cards. Unfocused cards show a static thumbnail; only the focused card animates. */
 final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
     interface Launcher { void launch(AppEntry app); }
+    interface Options { void options(AppEntry app); }
 
     private final List<AppEntry> apps;
     private final IconPack pack;
     private final Launcher launcher;
+    private final Options options;
     private final int cardW, cardH;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -38,8 +40,8 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
     private final long createdAt = android.os.SystemClock.uptimeMillis();
     private final java.util.Random rnd = new java.util.Random();
 
-    AppCardAdapter(List<AppEntry> apps, IconPack pack, int cardW, int cardH, Launcher launcher) {
-        this.apps = apps; this.pack = pack; this.cardW = cardW; this.cardH = cardH; this.launcher = launcher;
+    AppCardAdapter(List<AppEntry> apps, IconPack pack, int cardW, int cardH, Launcher launcher, Options options) {
+        this.apps = apps; this.pack = pack; this.cardW = cardW; this.cardH = cardH; this.launcher = launcher; this.options = options;
     }
 
     @Override public int getItemCount() { return apps.size(); }
@@ -80,6 +82,14 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
         h.label.setText(app.label);
         h.label.setVisibility(View.VISIBLE);
         h.itemView.setOnClickListener(v -> launcher.launch(app));
+        // hold OK (long press) or press MENU for the app's options
+        h.itemView.setOnLongClickListener(v -> { options.options(app); return true; });
+        h.itemView.setOnKeyListener((v, code, e) -> {
+            if (code == android.view.KeyEvent.KEYCODE_MENU && e.getAction() == android.view.KeyEvent.ACTION_UP) {
+                options.options(app); return true;
+            }
+            return false;
+        });
         h.itemView.setOnFocusChangeListener((v, has) -> h.setFocused(has));
         loadStatic(h, app);
         // cards bound while the grid is opening glitch in, each at its own random moment

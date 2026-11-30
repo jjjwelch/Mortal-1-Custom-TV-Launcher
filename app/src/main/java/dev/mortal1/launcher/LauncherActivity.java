@@ -36,6 +36,7 @@ public final class LauncherActivity extends Activity {
     private TextView panelTitle;
     private RecyclerView grid;
     private final IconPack pack = new IconPack();
+    private GroupOverrides overrides;
     private Map<String, List<AppEntry>> sectors = Collections.emptyMap();
     private final Handler main = new Handler(Looper.getMainLooper());
     private float dp;
@@ -47,6 +48,7 @@ public final class LauncherActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         dp = getResources().getDisplayMetrics().density;
+        overrides = new GroupOverrides(this);
         FrameLayout root = new FrameLayout(this);
 
         map = new OrbitMenuView(this);
@@ -81,7 +83,7 @@ public final class LauncherActivity extends Activity {
         hint.setTextColor(OrbitMenuView.DIM);
         hint.setTextSize(10);
         hint.setGravity(Gravity.CENTER);
-        hint.setText("OK  LAUNCH     BACK  RETURN TO ORBIT");
+        hint.setText("OK  LAUNCH     HOLD OK / MENU  ADD TO VIDEO OR MUSIC     BACK  RETURN TO ORBIT");
         panel.addView(hint);
 
         root.addView(panel, new FrameLayout.LayoutParams(-1, -1));
@@ -124,7 +126,7 @@ public final class LauncherActivity extends Activity {
         Executors.newSingleThreadExecutor().execute(() -> {
             if (!pack.isLoaded()) pack.load(this);
             List<AppEntry> apps = new AppRepository(this).load();
-            Map<String, List<AppEntry>> grouped = Sectors.group(apps, pack);
+            Map<String, List<AppEntry>> grouped = Sectors.group(apps, pack, overrides);
             main.post(() -> {
                 sectors = grouped;
                 List<String> names = new ArrayList<>(grouped.keySet());
@@ -147,7 +149,7 @@ public final class LauncherActivity extends Activity {
         int usable = getResources().getDisplayMetrics().widthPixels - (int) (72 * dp);
         int cardW = usable / 4 - (int) (16 * dp);
         int cardH = cardW * 9 / 16;
-        grid.setAdapter(new AppCardAdapter(apps, pack, cardW, cardH, this::launch));
+        grid.setAdapter(new AppCardAdapter(apps, pack, cardW, cardH, this::launch, this::showOptions));
         panel.setVisibility(View.VISIBLE);
         map.setRunning(false);
         grid.post(() -> {
@@ -162,6 +164,25 @@ public final class LauncherActivity extends Activity {
         grid.setAdapter(null);       // releases decoded banners
         map.setRunning(true);
         map.requestFocus();
+    }
+
+    /** Tick which quick-access groups this app belongs in. */
+    private void showOptions(AppEntry app) {
+        String[] groups = GroupOverrides.GROUPS;
+        boolean[] auto = new boolean[groups.length], checked = new boolean[groups.length];
+        for (int i = 0; i < groups.length; i++) {
+            auto[i] = Sectors.autoIn(groups[i], app);
+            checked[i] = overrides.contains(groups[i], app, auto[i]);
+        }
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(app.label.toUpperCase(Locale.US) + "  //  GROUPS")
+                .setMultiChoiceItems(groups, checked, (d, i, on) -> checked[i] = on)
+                .setPositiveButton("SAVE", (d, w) -> {
+                    for (int i = 0; i < groups.length; i++) overrides.set(groups[i], app, checked[i], auto[i]);
+                    reload();
+                })
+                .setNegativeButton("CANCEL", null)
+                .show();
     }
 
     private void launch(AppEntry app) {
