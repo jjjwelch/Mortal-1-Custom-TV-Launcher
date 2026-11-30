@@ -7,7 +7,7 @@ android {
         applicationId 'dev.mortal1.launcher'
         minSdk 28          // AnimatedImageDrawable / ImageDecoder
         targetSdk 34
-        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+        versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
         versionName "0.1.${System.getenv('GITHUB_RUN_NUMBER') ?: 'dev'}"
         ndk { abiFilters 'armeabi-v7a' }
     }
