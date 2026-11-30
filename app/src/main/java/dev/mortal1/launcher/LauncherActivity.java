@@ -59,6 +59,7 @@ public final class LauncherActivity extends Activity {
         int pad = (int) (36 * dp);
         panel.setPadding(pad, (int) (28 * dp), pad, (int) (16 * dp));
         panel.setVisibility(View.GONE);
+        panel.setClipChildren(false);
 
         panelTitle = new TextView(this);
         panelTitle.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
@@ -70,6 +71,7 @@ public final class LauncherActivity extends Activity {
         grid = new RecyclerView(this);
         grid.setLayoutManager(new GridLayoutManager(this, 4));
         grid.setClipToPadding(false);
+        grid.setClipChildren(false);          // let the enlarged focused card spill over its neighbours
         grid.setPadding(0, (int) (16 * dp), 0, (int) (24 * dp));
         grid.setItemAnimator(null);
         panel.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1f));

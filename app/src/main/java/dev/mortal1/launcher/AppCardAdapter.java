@@ -6,7 +6,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Animatable;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.PorterDuff;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.LruCache;
@@ -34,6 +34,10 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private static final LruCache<String, Drawable.ConstantState> THUMBS = new LruCache<>(80);
+    private static final float FOCUS_SCALE = 1.15f;
+    private static final int[] GLITCH_TINTS = {0x99FF3B6B, 0x993FF7FF, 0x66FFFFFF};
+    private final long createdAt = android.os.SystemClock.uptimeMillis();
+    private final java.util.Random rnd = new java.util.Random();
 
     AppCardAdapter(List<AppEntry> apps, IconPack pack, int cardW, int cardH, Launcher launcher) {
         this.apps = apps; this.pack = pack; this.cardW = cardW; this.cardH = cardH; this.launcher = launcher;
@@ -51,12 +55,8 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
         root.setLayoutParams(lp);
         root.setFocusable(true);
         root.setFocusableInTouchMode(true);
-        root.setClipToOutline(true);
-
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF0B1020, 0xFF05060C});
-        bg.setCornerRadius(6 * dp);
-        bg.setStroke((int) (1 * dp), 0x553FF7FF);
-        root.setBackground(bg);
+        root.setClipChildren(false);
+        root.setBackground(null);                 // borderless: the artwork is the card
 
         ImageView img = new ImageView(c);
         img.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -70,7 +70,7 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
         label.setMaxLines(2);
         label.setPadding(m, m, m, m);
         root.addView(label, new FrameLayout.LayoutParams(-1, -1));
-        return new Card(root, img, label, bg, dp);
+        return new Card(root, img, label, dp);
     }
 
     @Override public void onBindViewHolder(Card h, int pos) {
@@ -83,6 +83,34 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
         h.itemView.setOnClickListener(v -> launcher.launch(app));
         h.itemView.setOnFocusChangeListener((v, has) -> h.setFocused(has));
         loadStatic(h, app);
+        // cards bound while the grid is opening glitch in, each at its own random moment
+        if (android.os.SystemClock.uptimeMillis() - createdAt < 400) glitch(h);
+    }
+
+    /** A short burst of jitter, flicker and red/cyan channel flashes, at a random delay. */
+    private void glitch(Card h) {
+        View v = h.itemView;
+        float dp = h.dp;
+        long delay = rnd.nextInt(450);
+        int steps = 3 + rnd.nextInt(4);
+        for (int i = 0; i < steps; i++) {
+            final boolean last = i == steps - 1;
+            main.postDelayed(() -> {
+                if (last) {
+                    v.setTranslationX(0); v.setTranslationY(0); v.setAlpha(1f);
+                    float sc = v.hasFocus() ? FOCUS_SCALE : 1f;
+                    v.setScaleX(sc); v.setScaleY(sc);
+                    h.img.clearColorFilter();
+                    return;
+                }
+                v.setTranslationX((rnd.nextFloat() * 2 - 1) * 10 * dp);
+                v.setTranslationY((rnd.nextFloat() * 2 - 1) * 2 * dp);
+                v.setAlpha(0.35f + rnd.nextFloat() * 0.65f);
+                v.setScaleX((v.hasFocus() ? FOCUS_SCALE : 1f) * (1f + rnd.nextFloat() * 0.06f));
+                if (rnd.nextInt(3) == 0) h.img.clearColorFilter();
+                else h.img.setColorFilter(GLITCH_TINTS[rnd.nextInt(GLITCH_TINTS.length)], PorterDuff.Mode.SRC_ATOP);
+            }, delay + i * (40 + rnd.nextInt(40)));
+        }
     }
 
     @Override public void onViewRecycled(Card h) { h.stopAnim(); }
@@ -124,18 +152,17 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
     }
 
     final class Card extends RecyclerView.ViewHolder {
-        final ImageView img; final TextView label; final GradientDrawable bg; final float dp;
+        final ImageView img; final TextView label; final float dp;
         AppEntry app; String drawableName; boolean fromPack;
         private Drawable anim;
 
-        Card(View v, ImageView img, TextView label, GradientDrawable bg, float dp) {
-            super(v); this.img = img; this.label = label; this.bg = bg; this.dp = dp;
+        Card(View v, ImageView img, TextView label, float dp) {
+            super(v); this.img = img; this.label = label; this.dp = dp;
         }
 
         void setFocused(boolean f) {
-            itemView.animate().scaleX(f ? 1.10f : 1f).scaleY(f ? 1.10f : 1f).setDuration(120).start();
-            itemView.setElevation(f ? 12 * dp : 0);
-            bg.setStroke((int) ((f ? 2.5f : 1f) * dp), f ? 0xFFFF3B6B : 0x553FF7FF);
+            itemView.animate().scaleX(f ? FOCUS_SCALE : 1f).scaleY(f ? FOCUS_SCALE : 1f).setDuration(140).start();
+            itemView.setTranslationZ(f ? 12 * dp : 0);   // draw above its neighbours while enlarged
             if (f) startAnim(); else stopAnim();
         }
 
