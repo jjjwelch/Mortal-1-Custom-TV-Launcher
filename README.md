@@ -1,11 +1,11 @@
 # Mortal-1 Custom TV Launcher
 
-A sci-fi **star-map** home screen for the Mortal-1 (RK3518) Android TV box running the
+A sci-fi **orbital command** home screen for the Mortal-1 (RK3518) Android TV box running the
 [custom firmware](https://github.com/jjjwelch/Mortal-1-Android-TV-Box-RK3528-3518-Custom-FW).
 
-- **Nav chart:** a drifting starfield. Your apps are grouped into **sectors** laid out on a spiral. Move between sectors with the D-pad and press OK to enter one.
+- **Orbit menu:** a planet on the left with your app **sectors** strung along its orbit (▲▼ to turn the orbit, OK or ▶ to enter). On the right, a HUD reticle names the focused sector and counts its apps, a radar shows one blip per app, and the frame carries the clock plus live CPU temperature and free memory. Static layers (space, planet) are rendered once; only lines and text are redrawn, at ~30 fps.
 - **Sector view:** a grid of 16:9 cards. Unfocused cards show static art and only the focused card animates, to stay smooth on the box's 1.5 GB of RAM and Mali-450 GPU.
-- **Icons:** read live from the installed **Glitch Reflections TV** icon pack (`dev.glitchreflections.tv`): its `appfilter.xml` for app → icon, and `catalog.json` for categories, which become the sectors. No artwork is copied into this app. Apps without a glitch icon fall back to their own TV banner or icon.
+- **Icons:** read live from the installed **Glitch Reflections TV** icon pack (`dev.glitchreflections.tv`): its `appfilter.xml` for app → icon, and `catalog.json` for categories, which become the sectors. No artwork is copied into this app. Apps the pack doesn't cover get generated art in the same style: their own icon and name, a red/cyan channel split and a faded reflection, with a short interference burst and a 2-second hold when focused.
 - **Plain Java + Views,** no Compose. Uses `ImageDecoder`/`AnimatedImageDrawable` (minSdk 28). armeabi-v7a.
 
 ## Build
@@ -15,5 +15,6 @@ The signing key comes from repository secrets (`SIGNING_KEYSTORE_B64`, `SIGNING_
 ## Roadmap
 - [ ] Live space wallpapers (looping hardware-decoded video behind the chart)
 - [ ] Per-app sector override, hide apps, favourites "home system"
-- [ ] HUD readouts (Wi-Fi, SoC temperature, RAM)
+- [x] HUD readouts (SoC temperature, RAM)
+- [ ] Wi-Fi readout
 - [ ] Sound effects, warp transition into a sector

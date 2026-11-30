@@ -10,7 +10,7 @@ import java.util.Map;
 
 /** Groups apps into star-map sectors. The icon pack's own categories come first. */
 final class Sectors {
-    /** Display order = order along the map's spiral (most used first, nearest the core). */
+    /** Display order = order along the orbit menu (All Apps first). */
     static final List<String> ORDER = Arrays.asList(
             "Streaming", "Players", "Music", "Games", "Sports", "News",
             "Browsers", "Photos", "Fitness", "VPNs", "Tools", "System", "Other");

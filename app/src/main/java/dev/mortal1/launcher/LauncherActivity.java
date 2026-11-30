@@ -29,9 +29,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executors;
 
-/** HOME screen: star map of sectors; OK opens the sector's app grid; BACK returns to the map. */
+/** HOME screen: orbit menu of sectors; OK opens the sector's app grid; BACK returns to the orbit. */
 public final class LauncherActivity extends Activity {
-    private StarMapView map;
+    private OrbitMenuView map;
     private LinearLayout panel;
     private TextView panelTitle;
     private RecyclerView grid;
@@ -49,13 +49,13 @@ public final class LauncherActivity extends Activity {
         dp = getResources().getDisplayMetrics().density;
         FrameLayout root = new FrameLayout(this);
 
-        map = new StarMapView(this);
+        map = new OrbitMenuView(this);
         map.setListener(this::openSector);
         root.addView(map, new FrameLayout.LayoutParams(-1, -1));
 
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackgroundColor(0xE603040B);
+        panel.setBackgroundColor(0xE6020810);
         int pad = (int) (36 * dp);
         panel.setPadding(pad, (int) (28 * dp), pad, (int) (16 * dp));
         panel.setVisibility(View.GONE);
@@ -63,7 +63,7 @@ public final class LauncherActivity extends Activity {
 
         panelTitle = new TextView(this);
         panelTitle.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
-        panelTitle.setTextColor(StarMapView.CYAN);
+        panelTitle.setTextColor(OrbitMenuView.CYAN);
         panelTitle.setTextSize(16);
         panelTitle.setLetterSpacing(0.15f);
         panel.addView(panelTitle);
@@ -78,10 +78,10 @@ public final class LauncherActivity extends Activity {
 
         TextView hint = new TextView(this);
         hint.setTypeface(Typeface.MONOSPACE);
-        hint.setTextColor(StarMapView.DIM);
+        hint.setTextColor(OrbitMenuView.DIM);
         hint.setTextSize(10);
         hint.setGravity(Gravity.CENTER);
-        hint.setText("OK  LAUNCH     BACK  RETURN TO CHART");
+        hint.setText("OK  LAUNCH     BACK  RETURN TO ORBIT");
         panel.addView(hint);
 
         root.addView(panel, new FrameLayout.LayoutParams(-1, -1));

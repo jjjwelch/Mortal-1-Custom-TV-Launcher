@@ -1,7 +1,6 @@
 package dev.mortal1.launcher;
 
 import android.content.Context;
-import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Animatable;
@@ -123,7 +122,7 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
         io.execute(() -> {
             Drawable d = pack.isLoaded() ? pack.thumbnail(h.drawableName) : null;
             boolean fromPack = d != null;
-            if (d == null) d = fallback(c, app);
+            if (d == null) d = GlitchArt.thumbnail(c, GlitchArt.logo(c, app));
             Drawable fd = d;
             if (fd != null && fd.getConstantState() != null) THUMBS.put(key, fd.getConstantState());
             main.post(() -> { if (h.app == app) { show(h, app, fd); h.fromPack = fromPack; } });
@@ -132,23 +131,8 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
 
     private void show(Card h, AppEntry app, Drawable d) {
         h.img.setImageDrawable(d);
-        // pack banners already carry the app name in the artwork; fallback icons get a caption
-        boolean packArt = h.drawableName != null;
-        h.label.setVisibility(packArt && d != null ? View.GONE : View.VISIBLE);
-        h.label.setGravity(packArt ? Gravity.CENTER : Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-    }
-
-    /** No glitch icon: the app's own TV banner, else its launcher icon. */
-    private static Drawable fallback(Context c, AppEntry app) {
-        PackageManager pm = c.getPackageManager();
-        try {
-            Drawable b = pm.getActivityBanner(app.component);
-            if (b == null) b = pm.getApplicationBanner(app.component.getPackageName());
-            if (b != null) return b;
-            return pm.getActivityIcon(app.component);
-        } catch (Exception e) {
-            return null;
-        }
+        // every banner (pack or generated) carries the app name; the caption is only a last resort
+        h.label.setVisibility(d != null ? View.GONE : View.VISIBLE);
     }
 
     final class Card extends RecyclerView.ViewHolder {
@@ -167,10 +151,13 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
         }
 
         private void startAnim() {
-            if (drawableName == null || !pack.isLoaded()) return;
             AppEntry forApp = app;
+            if (forApp == null) return;
+            Context c = itemView.getContext();
             io.execute(() -> {
-                Drawable d = pack.animated(drawableName);
+                Drawable d = drawableName != null && pack.isLoaded()
+                        ? pack.animated(drawableName)
+                        : new GlitchArt.Animated(GlitchArt.logo(c, forApp));
                 main.post(() -> {
                     if (app != forApp || !itemView.hasFocus() || d == null) return;
                     anim = d;
