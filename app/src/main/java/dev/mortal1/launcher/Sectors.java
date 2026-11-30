@@ -32,9 +32,15 @@ final class Sectors {
         }
     }
 
-    /** sector -> apps, in ORDER, empty sectors dropped, apps sorted by label. */
+    /** Every app in one grid; it sits at the core of the map. */
+    static final String ALL = "All Apps";
+
+    /** "All Apps" first, then sector -> apps in ORDER, empty sectors dropped, apps sorted by label. */
     static Map<String, List<AppEntry>> group(List<AppEntry> apps, IconPack pack) {
         Map<String, List<AppEntry>> out = new LinkedHashMap<>();
+        List<AppEntry> all = new ArrayList<>(apps);
+        all.sort((x, y) -> x.label.compareToIgnoreCase(y.label));
+        if (!all.isEmpty()) out.put(ALL, all);
         for (String s : ORDER) out.put(s, new ArrayList<>());
         for (AppEntry a : apps) {
             a.sector = assign(a, pack);
