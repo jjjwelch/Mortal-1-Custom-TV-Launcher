@@ -16,6 +16,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Animatable;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
@@ -36,6 +37,7 @@ final class GlitchArt {
 
     /** Clean (un-split) logo: icon + name, centred in the upper ~60% of the banner. */
     static Bitmap logo(Context c, AppEntry app) {
+        if (IconPack.PACK.equals(app.component.getPackageName())) return packLogo();
         Drawable icon = null;
         PackageManager pm = c.getPackageManager();
         try { icon = pm.getActivityIcon(app.component); } catch (Exception ignored) {}
@@ -56,18 +58,7 @@ final class GlitchArt {
         float total = iconSize + gap + textW;
         float left = (W - total) / 2f, midY = 60;
 
-        // icon, clipped to a soft squircle so square app icons don't look like stickers
-        Bitmap ib = Bitmap.createBitmap(iconSize, iconSize, Bitmap.Config.ARGB_8888);
-        Canvas ic = new Canvas(ib);
-        Paint mask = new Paint(Paint.ANTI_ALIAS_FLAG);
-        ic.drawRoundRect(new RectF(0, 0, iconSize, iconSize), 14, 14, mask);
-        mask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_IN));
-        Bitmap raw = Bitmap.createBitmap(iconSize, iconSize, Bitmap.Config.ARGB_8888);
-        Canvas rc = new Canvas(raw);
-        icon.setBounds(0, 0, iconSize, iconSize);
-        icon.draw(rc);
-        ic.drawBitmap(raw, 0, 0, mask);
-        raw.recycle();
+        Bitmap ib = markOf(icon, iconSize);
         cv.drawBitmap(ib, left, midY - iconSize / 2f, null);
         ib.recycle();
 
@@ -77,6 +68,80 @@ final class GlitchArt {
         cv.clipRect(left + iconSize + gap, 0, W, H);
         cv.drawText(name, left + iconSize + gap, baseline, tp);
         cv.restore();
+        return b;
+    }
+
+    /**
+     * The app's mark without its tile: for adaptive icons only the foreground layer is drawn
+     * (scaled so its safe zone fills the box), so there's no square/squircle background. If that
+     * foreground turns out to be dark (made for a light tile, would vanish on space), or the icon
+     * isn't adaptive, the whole icon is used, clipped to a soft squircle.
+     */
+    private static Bitmap markOf(Drawable icon, int size) {
+        if (icon instanceof AdaptiveIconDrawable && ((AdaptiveIconDrawable) icon).getForeground() != null) {
+            Drawable fg = ((AdaptiveIconDrawable) icon).getForeground();
+            Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            int pad = Math.round(size * 0.25f);            // 108dp layer, 72dp safe zone
+            fg.setBounds(-pad, -pad, size + pad, size + pad);
+            fg.draw(c);
+            if (visibleOnDark(b)) return b;
+            b.recycle();
+        }
+        Bitmap ib = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas ic = new Canvas(ib);
+        Paint mask = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ic.drawRoundRect(new RectF(0, 0, size, size), size * 0.24f, size * 0.24f, mask);
+        mask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_IN));
+        Bitmap raw = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        icon.setBounds(0, 0, size, size);
+        icon.draw(new Canvas(raw));
+        ic.drawBitmap(raw, 0, 0, mask);
+        raw.recycle();
+        return ib;
+    }
+
+    /** True if the opaque pixels are bright enough to read on a near-black background. */
+    private static boolean visibleOnDark(Bitmap b) {
+        int[] px = new int[b.getWidth() * b.getHeight()];
+        b.getPixels(px, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());
+        long luma = 0, n = 0;
+        for (int c : px) {
+            int a = c >>> 24;
+            if (a < 128) continue;
+            luma += (299 * ((c >> 16) & 255) + 587 * ((c >> 8) & 255) + 114 * (c & 255)) / 1000;
+            n++;
+        }
+        return n > px.length / 25 && luma / n > 70;
+    }
+
+    /** Custom art for the Glitch Reflections app itself: a "G//R" wordmark, no tile. */
+    private static Bitmap packLogo() {
+        Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(b);
+        Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        tp.setColor(Color.WHITE);
+        tp.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
+        tp.setTextSize(62);
+        String mark = "G//R";
+        Paint.FontMetrics fm = tp.getFontMetrics();
+        float markW = tp.measureText(mark);
+        Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        sp.setColor(Color.WHITE);
+        sp.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+        sp.setTextSize(15);
+        sp.setLetterSpacing(0.18f);
+        String l1 = "GLITCH", l2 = "REFLECTIONS";
+        float subW = sp.measureText(l2), gap = 14;
+        float left = (W - markW - gap - subW) / 2f, midY = 60;
+        cv.drawText(mark, left, midY - (fm.ascent + fm.descent) / 2f, tp);
+        // a thin "scan" cut through the mark
+        Paint cut = new Paint();
+        cut.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+        cv.drawRect(left, midY + 4, left + markW, midY + 7, cut);
+        float sx = left + markW + gap;
+        cv.drawText(l1, sx, midY - 4, sp);
+        cv.drawText(l2, sx, midY + 15, sp);
         return b;
     }
 

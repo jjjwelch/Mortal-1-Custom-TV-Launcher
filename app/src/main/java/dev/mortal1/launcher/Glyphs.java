@@ -24,6 +24,7 @@ final class Glyphs {
                     c.drawCircle(x + i * s * 0.62f, y + j * s * 0.62f, s * 0.15f, p);
                 return;
             }
+            case Sectors.VIDEO:
             case "Streaming":                                      // screen with play arrow
                 r.set(x - s, y - s * 0.7f, x + s, y + s * 0.55f);
                 c.drawRoundRect(r, s * 0.15f, s * 0.15f, p);
@@ -42,6 +43,7 @@ final class Glyphs {
                     c.drawLine(x + s * 0.35f, y + i * s * 0.5f, x + s * 0.75f, y + i * s * 0.5f, p);
                 }
                 return;
+            case Sectors.MUSIC:
             case "Music":                                          // beamed notes
                 c.drawLine(x - s * 0.45f, y - s * 0.55f, x - s * 0.45f, y + s * 0.6f, p);
                 c.drawLine(x + s * 0.65f, y - s * 0.8f, x + s * 0.65f, y + s * 0.35f, p);

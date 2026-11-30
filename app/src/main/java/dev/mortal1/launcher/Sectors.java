@@ -32,19 +32,26 @@ final class Sectors {
         }
     }
 
-    /** Every app in one grid; it sits at the core of the map. */
+    /** Every app in one grid. */
     static final String ALL = "All Apps";
+    /** Quick-access groups at the top of the menu: Streaming + Players, and Music. */
+    static final String VIDEO = "Video Apps", MUSIC = "Music Apps";
 
-    /** "All Apps" first, then sector -> apps in ORDER, empty sectors dropped, apps sorted by label. */
+    /** Video Apps, Music Apps, All Apps, then sector -> apps in ORDER; empty groups dropped, apps sorted by label. */
     static Map<String, List<AppEntry>> group(List<AppEntry> apps, IconPack pack) {
         Map<String, List<AppEntry>> out = new LinkedHashMap<>();
         List<AppEntry> all = new ArrayList<>(apps);
         all.sort((x, y) -> x.label.compareToIgnoreCase(y.label));
-        if (!all.isEmpty()) out.put(ALL, all);
+        List<AppEntry> video = new ArrayList<>(), music = new ArrayList<>();
+        out.put(VIDEO, video);
+        out.put(MUSIC, music);
+        out.put(ALL, all);
         for (String s : ORDER) out.put(s, new ArrayList<>());
         for (AppEntry a : apps) {
             a.sector = assign(a, pack);
             out.get(a.sector).add(a);
+            if (a.sector.equals("Streaming") || a.sector.equals("Players")) video.add(a);
+            else if (a.sector.equals("Music")) music.add(a);
         }
         out.values().forEach(l -> l.sort((x, y) -> x.label.compareToIgnoreCase(y.label)));
         out.values().removeIf(List::isEmpty);
