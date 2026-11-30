@@ -45,6 +45,20 @@ final class OrbitMenuView extends View {
     private int focus = 0;
     private float scroll = 0;            // eased toward focus
     private long focusChangedAt = 0;
+
+    // Idle slow-down: after IDLE_AFTER with no input the animation eases to IDLE_SPEED and redraws
+    // less often (less GPU work and heat); any key eases it straight back to full speed.
+    private static final long IDLE_AFTER = 10 * 60 * 1000L;
+    private static final float IDLE_SPEED = 0.2f;
+    private long lastInput = SystemClock.uptimeMillis(), lastFrame = 0;
+    private float speed = 1f, animTime = 0f;
+
+    /** Call on any user input. */
+    void poke() {
+        boolean wasIdle = speed < 0.99f;
+        lastInput = SystemClock.uptimeMillis();
+        if (wasIdle && running) invalidate();
+    }
     private Listener listener;
     private boolean running;
 
@@ -103,7 +117,7 @@ final class OrbitMenuView extends View {
 
     void setRunning(boolean run) {
         running = run;
-        if (run) postInvalidateOnAnimation();
+        if (run) { poke(); postInvalidateOnAnimation(); }   // coming back from an app grid counts as input
     }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
@@ -210,7 +224,14 @@ final class OrbitMenuView extends View {
         int w = getWidth(), h = getHeight();
         if (space == null) buildSpace(w, h);
         if (planet == null) buildPlanet(w, h);
-        float t = SystemClock.uptimeMillis() / 1000f;
+        long nowMs = SystemClock.uptimeMillis();
+        boolean idle = nowMs - lastInput > IDLE_AFTER;
+        float target = idle ? IDLE_SPEED : 1f;
+        speed += (target - speed) * (idle ? 0.02f : 0.12f);       // drift down slowly, bounce back quickly
+        if (Math.abs(target - speed) < 0.005f) speed = target;
+        if (lastFrame != 0) animTime += Math.min(0.2f, (nowMs - lastFrame) / 1000f) * speed;
+        lastFrame = nowMs;
+        float t = animTime;
 
         c.save(); c.scale(2f, 2f); c.drawBitmap(space, 0, 0, bmp); c.restore();
         drawStars(c, w, h, t);
@@ -229,7 +250,7 @@ final class OrbitMenuView extends View {
         }
         drawFrame(c, w, h, t);
 
-        if (running) postInvalidateDelayed(33);
+        if (running) postInvalidateDelayed(speed < 0.5f ? 100 : 33);   // ~10 fps when idle
     }
 
     private void drawStars(Canvas c, int w, int h, float t) {
@@ -244,21 +265,21 @@ final class OrbitMenuView extends View {
         }
     }
 
-    private float orbitR() { return pr * 1.16f; }
+    private float orbitR() { return pr * 1.32f; }     // just outside the sun's glow
     private float step() { return (getHeight() * 0.118f) / orbitR(); }
 
     private void drawOrbits(Canvas c, int w, int h, float t) {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.2f * dp);
-        float[] rs = {1.08f, 1.16f, 1.42f, 1.78f};
-        int[] al = {0x40, 0x90, 0x38, 0x22};
+        float[] rs = {1.32f, 1.58f, 1.92f};                // menu orbit, then two outer orbits
+        int[] al = {0x90, 0x38, 0x22};
         for (int i = 0; i < rs.length; i++) {
             p.setColor(Color.argb(al[i], 200, 230, 245));
             c.drawCircle(pcx, pcy, pr * rs[i], p);
         }
         // a satellite crawling along the outer orbit
         double a = -0.9 + (t * 0.03) % 1.8;
-        float sx = (float) (pcx + Math.cos(a) * pr * 1.42f), sy = (float) (pcy + Math.sin(a) * pr * 1.42f);
+        float sx = (float) (pcx + Math.cos(a) * pr * 1.58f), sy = (float) (pcy + Math.sin(a) * pr * 1.58f);
         p.setStyle(Paint.Style.FILL);
         p.setColor(CYAN);
         c.drawCircle(sx, sy, 2.5f * dp, p);
@@ -505,6 +526,7 @@ final class OrbitMenuView extends View {
     // ------------------------------------------------------------------ input
 
     @Override public boolean onKeyDown(int keyCode, KeyEvent e) {
+        poke();
         if (items.isEmpty()) return super.onKeyDown(keyCode, e);
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_UP:   return move(-1);
