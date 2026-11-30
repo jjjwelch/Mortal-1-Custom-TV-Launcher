@@ -26,11 +26,11 @@ import java.util.Locale;
 import java.util.Random;
 
 /**
- * Main menu: a planet on the left with the sectors strung along one of its orbits (the focused one
- * rides the middle of the arc), a big HUD reticle on the right describing the focused sector, a
- * radar with one blip per app, and live telemetry in a glowing HUD frame.
+ * Main menu: the edge of a sun on the left with the sectors strung along one of its orbits (the focused one
+ * rides the middle of the arc), a big HUD reticle on the right describing the focused sector, and
+ * the clock and live telemetry in a glowing HUD frame.
  *
- * Static layers (space, planet) are rendered once into bitmaps; per frame only lines, arcs and text
+ * Static layers (space, sun) are rendered once into bitmaps; per frame only lines, arcs and text
  * are drawn, at ~30 fps, which the Mali-450 handles comfortably.
  */
 final class OrbitMenuView extends View {
@@ -109,7 +109,7 @@ final class OrbitMenuView extends View {
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         space = null; planet = null;
         pr = h * 0.62f;
-        pcx = -w * 0.10f;
+        pcx = -w * 0.288f;           // only the sun's edge shows; the menu orbit runs just right of it
         pcy = h * 0.5f;
     }
 
@@ -140,10 +140,10 @@ final class OrbitMenuView extends View {
         c.drawRect(0, 0, bw, bh, q);
     }
 
-    /** Ocean world with cloud bands, lit from the right, with an atmosphere rim. Only the visible slice is rendered. */
+    /** The sun's limb (only a sliver is on screen) with granulation and a static corona. Rendered once. */
     private void buildPlanet(int w, int h) {
         planetScale = 0.5f;
-        float rim = pr * 1.08f;
+        float rim = pr * 1.45f;
         int bw = (int) ((pcx + rim) * planetScale) + 2, bh = (int) (h * planetScale) + 2;
         if (bw <= 0) return;
         planet = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
@@ -151,52 +151,57 @@ final class OrbitMenuView extends View {
         float cx = pcx * planetScale, cy = pcy * planetScale, R = pr * planetScale;
         Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        // atmosphere halo
-        q.setShader(new RadialGradient(cx, cy, R * 1.08f,
-                new int[]{0x00000000, 0x00000000, 0x6648C8FF, 0x00000000},
-                new float[]{0f, 0.90f, 0.93f, 1f}, Shader.TileMode.CLAMP));
-        c.drawCircle(cx, cy, R * 1.08f, q);
+        // corona
+        float k = 1f / 1.45f;
+        q.setShader(new RadialGradient(cx, cy, R * 1.45f,
+                new int[]{0x00000000, 0xCCFFC060, 0x66FF9A30, 0x22FF7A20, 0x00FF6010},
+                new float[]{0f, k, k + 0.06f, k + 0.16f, 1f}, Shader.TileMode.CLAMP));
+        c.drawCircle(cx, cy, R * 1.45f, q);
 
+        // body, with limb darkening toward the edge
+        q.setShader(new RadialGradient(cx, cy, R,
+                new int[]{0xFFFFF8E0, 0xFFFFF2C8, 0xFFFFD06A, 0xFFFF9A2A, 0xFFE2541A},
+                new float[]{0f, 0.82f, 0.92f, 0.975f, 1f}, Shader.TileMode.CLAMP));
+        c.drawCircle(cx, cy, R, q);
+        q.setShader(null);
+
+        // granulation and a few darker spots on the visible edge
         c.save();
         path.reset();
         path.addCircle(cx, cy, R, Path.Direction.CW);
         c.clipPath(path);
-        q.setShader(new RadialGradient(cx + R * 0.5f, cy - R * 0.2f, R * 1.3f,
-                new int[]{0xFF2B6E8A, 0xFF143A52, 0xFF071725}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
-        c.drawCircle(cx, cy, R, q);
-        q.setShader(null);
         Random r = new Random(9);
-        // land masses: clusters of dark-sand blobs
-        for (int k = 0; k < 9; k++) {
-            float ax = cx + (r.nextFloat() * 1.6f - 0.8f) * R, ay = cy + (r.nextFloat() * 1.6f - 0.8f) * R;
-            for (int i = 0; i < 40; i++) {
-                q.setColor(Color.argb(28 + r.nextInt(30), 120 + r.nextInt(40), 120 + r.nextInt(30), 100 + r.nextInt(30)));
-                float s = R * (0.02f + r.nextFloat() * 0.09f);
-                c.drawCircle(ax + (r.nextFloat() - 0.5f) * R * 0.45f, ay + (r.nextFloat() - 0.5f) * R * 0.35f, s, q);
-            }
+        for (int i = 0; i < 900; i++) {
+            double a = (r.nextDouble() - 0.5) * 2.2;                 // only the right-hand side is visible
+            float d = R * (0.80f + r.nextFloat() * 0.20f);
+            float x = (float) (cx + Math.cos(a) * d), y = (float) (cy + Math.sin(a) * d);
+            q.setColor(r.nextBoolean() ? Color.argb(40, 255, 255, 235) : Color.argb(35, 200, 80, 10));
+            c.drawCircle(x, y, R * (0.004f + r.nextFloat() * 0.01f), q);
         }
-        // swirling cloud bands
-        q.setStyle(Paint.Style.STROKE);
-        q.setStrokeCap(Paint.Cap.ROUND);
-        for (int i = 0; i < 70; i++) {
-            q.setColor(Color.argb(30 + r.nextInt(70), 235, 245, 255));
-            q.setStrokeWidth(R * (0.008f + r.nextFloat() * 0.03f));
-            float y = cy + (r.nextFloat() * 2 - 1) * R;
-            float x = cx + (r.nextFloat() * 2 - 1) * R;
-            float len = R * (0.1f + r.nextFloat() * 0.5f);
-            rect.set(x - len, y - len * 0.25f, x + len, y + len * 0.25f);
-            c.drawArc(rect, r.nextFloat() * 360, 40 + r.nextFloat() * 120, false, q);
+        for (int i = 0; i < 4; i++) {
+            double a = (r.nextDouble() - 0.5) * 1.6;
+            float d = R * (0.90f + r.nextFloat() * 0.07f);
+            q.setColor(0x55902A08);
+            c.drawCircle((float) (cx + Math.cos(a) * d), (float) (cy + Math.sin(a) * d), R * (0.008f + r.nextFloat() * 0.012f), q);
         }
-        q.setStyle(Paint.Style.FILL);
-        // night side: darker away from the light (the light is to the right)
-        q.setShader(new LinearGradient(cx - R, 0, cx + R, 0,
-                new int[]{0xF0000000, 0x99000000, 0x00000000, 0x00000000}, new float[]{0f, 0.45f, 0.78f, 1f}, Shader.TileMode.CLAMP));
-        c.drawCircle(cx, cy, R, q);
-        // limb brightening on the lit edge
-        q.setShader(new RadialGradient(cx, cy, R, new int[]{0x00000000, 0x00000000, 0x5596E6FF},
-                new float[]{0f, 0.86f, 1f}, Shader.TileMode.CLAMP));
-        c.drawCircle(cx, cy, R, q);
         c.restore();
+    }
+
+    private RadialGradient coronaPulse;
+
+    /** A soft corona that breathes, drawn over the static sun each frame. */
+    private void drawCorona(Canvas c, float t) {
+        if (coronaPulse == null) {
+            float k = 1f / 1.3f;
+            coronaPulse = new RadialGradient(pcx, pcy, pr * 1.3f,
+                    new int[]{0x00000000, 0x00000000, 0x88FFB050, 0x00FF8030}, new float[]{0f, k * 0.98f, k, 1f}, Shader.TileMode.CLAMP);
+        }
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(coronaPulse);
+        p.setAlpha((int) (140 + 110 * Math.sin(t * 1.3)));
+        c.drawCircle(pcx, pcy, pr * 1.3f, p);
+        p.setShader(null);
+        p.setAlpha(255);
     }
 
     // ------------------------------------------------------------------ frame
@@ -211,6 +216,7 @@ final class OrbitMenuView extends View {
         drawStars(c, w, h, t);
         if (planet != null) {
             c.save(); c.scale(1 / planetScale, 1 / planetScale); c.drawBitmap(planet, 0, 0, bmp); c.restore();
+            drawCorona(c, t);
         }
 
         scroll += (focus - scroll) * 0.22f;
@@ -220,7 +226,6 @@ final class OrbitMenuView extends View {
         drawItems(c, w, h, t);
         if (!items.isEmpty()) {
             drawReticle(c, w, h, t);
-            drawRadar(c, w, h, t);
         }
         drawFrame(c, w, h, t);
 
@@ -429,51 +434,6 @@ final class OrbitMenuView extends View {
         return best;
     }
 
-    /** Small radar: rings, crosshair, a sweeping arm and one blip per app in the focused sector. */
-    private void drawRadar(Canvas c, int w, int h, float t) {
-        Item it = items.get(focus);
-        float cx = w * 0.885f, cy = h * 0.70f, R = h * 0.115f;
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(0x7A04121A);
-        c.drawCircle(cx, cy, R, p);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(1f * dp);
-        p.setColor(0x66CFEFFF);
-        for (int k = 1; k <= 4; k++) c.drawCircle(cx, cy, R * k / 4f, p);
-        c.drawLine(cx - R, cy, cx + R, cy, p);
-        c.drawLine(cx, cy - R, cx, cy + R, p);
-        float sweep = (t * 90) % 360;
-        p.setStyle(Paint.Style.FILL);
-        p.setShader(new android.graphics.SweepGradient(cx, cy,
-                new int[]{0x003FF7FF, 0x003FF7FF, 0x663FF7FF}, new float[]{0f, 0.85f, 1f}));
-        c.save();
-        c.rotate(sweep, cx, cy);
-        c.drawCircle(cx, cy, R, p);
-        c.restore();
-        p.setShader(null);
-        Random r = new Random(it.name.hashCode());
-        int n = Math.min(it.count, 40);
-        for (int k = 0; k < n; k++) {
-            double a = r.nextDouble() * Math.PI * 2;
-            float d = R * (0.18f + r.nextFloat() * 0.75f);
-            float bx = (float) (cx + Math.cos(a) * d), by = (float) (cy + Math.sin(a) * d);
-            float deg = (float) ((Math.toDegrees(a) + 360) % 360);
-            float behind = (sweep - deg + 360) % 360;              // how long since the arm passed
-            float lit = Math.max(0.25f, 1f - behind / 300f);
-            p.setColor(Color.argb((int) (255 * lit), 230, 250, 255));
-            c.drawCircle(bx, by, 2.4f * dp, p);
-        }
-        // ship marker in the middle
-        path.reset();
-        path.moveTo(cx, cy - 6 * dp); path.lineTo(cx + 5 * dp, cy + 5 * dp); path.lineTo(cx - 5 * dp, cy + 5 * dp); path.close();
-        p.setColor(Color.WHITE);
-        c.drawPath(path, p);
-        mono.setTextAlign(Paint.Align.CENTER);
-        mono.setTextSize(h * 0.016f);
-        mono.setColor(DIM);
-        c.drawText("TELEMETRY LINK", cx, cy - R - 8 * dp, mono);
-    }
-
     /** Glowing rounded frame with notched sides, and the HUD text inside it. */
     private void drawFrame(Canvas c, int w, int h, float t) {
         float m = h * 0.03f, r = h * 0.05f, notch = h * 0.04f;
@@ -504,17 +464,7 @@ final class OrbitMenuView extends View {
         p.setColor(0xFFBFF6FF);
         c.drawPath(path, p);
 
-        Item it = items.isEmpty() ? null : items.get(focus);
-        float x = m + notch + h * 0.03f, y = m + h * 0.06f;
-        // top-left: object id + range bracket
-        mono.setTextAlign(Paint.Align.LEFT);
-        mono.setTextSize(h * 0.026f);
-        mono.setColor(CYAN);
-        p.setStyle(Paint.Style.FILL);
-        c.drawRect(x - h * 0.016f, y - h * 0.026f, x - h * 0.008f, y + h * 0.012f, p);
-        c.drawText(String.format(Locale.US, "OBJECT ID: SECTOR-%02d [MORTAL-1]", focus + 1), x, y, mono);
-        c.drawText(it == null ? "RANGE: --" : String.format(Locale.US, "RANGE: %d SYSTEMS", it.count), x, y + h * 0.035f, mono);
-
+        float y = m + h * 0.06f;
         // top-right: clock, date, live telemetry
         long now = System.currentTimeMillis();
         if (now - telemetryAt > 3000) { telemetry = readTelemetry(); telemetryAt = now; }
@@ -528,17 +478,10 @@ final class OrbitMenuView extends View {
         mono.setTextSize(h * 0.019f);
         mono.setColor(ORANGE);
         c.drawText(date.format(new Date(now)).toUpperCase(Locale.US), rx, y + h * 0.045f, mono);
+        // bottom-right: live telemetry
         mono.setColor(DIM);
-        c.drawText(telemetry, rx, y + h * 0.075f, mono);
+        c.drawText(telemetry, rx, h - m - h * 0.035f, mono);
 
-        // bottom: auth line + controls
-        mono.setTextAlign(Paint.Align.CENTER);
-        mono.setTextSize(h * 0.022f);
-        mono.setColor(CYAN);
-        c.drawText("USER AUTH: COMMANDER  [ACCESS GRANTED]", w * 0.62f, h - m - h * 0.045f, mono);
-        mono.setTextSize(h * 0.017f);
-        mono.setColor(DIM);
-        c.drawText("▲ ▼  SELECT SECTOR      OK / ▶  ENTER", w * 0.62f, h - m - h * 0.015f, mono);
     }
 
     /** CPU temperature and free memory; anything unreadable is simply left out. */
