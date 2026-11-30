@@ -77,7 +77,8 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
     @Override public void onBindViewHolder(Card h, int pos) {
         AppEntry app = apps.get(pos);
         h.app = app;
-        h.drawableName = pack.drawableFor(app.component);
+        // the pack's own app always gets our custom G//R art, even if the pack maps an icon for itself
+        h.drawableName = IconPack.PACK.equals(app.component.getPackageName()) ? null : pack.drawableFor(app.component);
         h.img.setImageDrawable(null);
         h.label.setText(app.label);
         h.label.setVisibility(View.VISIBLE);
@@ -130,7 +131,7 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
         if (cs != null) { show(h, app, cs.newDrawable()); return; }
         Context c = h.itemView.getContext();
         io.execute(() -> {
-            Drawable d = pack.isLoaded() ? pack.thumbnail(h.drawableName) : null;
+            Drawable d = pack.isLoaded() && h.drawableName != null ? pack.thumbnail(h.drawableName) : null;
             boolean fromPack = d != null;
             if (d == null) d = GlitchArt.thumbnail(c, GlitchArt.logo(c, app));
             Drawable fd = d;
