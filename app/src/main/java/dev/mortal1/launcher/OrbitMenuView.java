@@ -285,7 +285,9 @@ final class OrbitMenuView extends View {
                 c.drawRect(rect, p);
                 p.setShader(null);
                 p.setColor(CYAN);
-                c.drawRect(x, y - ir * 0.95f, x + w * 0.30f, y - ir * 0.95f + 1.2f * dp, p);
+                // connector: runs from the selected item into the reticle ring
+                float end = w * 0.655f - h * 0.255f;
+                c.drawRect(x, y - ir * 0.95f, Math.max(end, x + w * 0.30f), y - ir * 0.95f + 1.2f * dp, p);
             }
 
             // icon disc
