@@ -53,6 +53,13 @@ public final class LauncherActivity extends Activity {
 
         map = new OrbitMenuView(this);
         map.setListener(this::openSector);
+        map.setSettingsAction(() -> {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (ActivityNotFoundException ex) {
+                Toast.makeText(this, "Settings app not found", Toast.LENGTH_SHORT).show();
+            }
+        });
         root.addView(map, new FrameLayout.LayoutParams(-1, -1));
 
         panel = new LinearLayout(this);

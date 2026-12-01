@@ -105,6 +105,12 @@ final class OrbitMenuView extends View {
 
     void setListener(Listener l) { listener = l; }
 
+    // Settings button beside the clock: reached with UP from the top sector, left with DOWN.
+    private Runnable settingsAction;
+    private boolean gearFocused;
+    private long gearFocusedAt;
+    void setSettingsAction(Runnable r) { settingsAction = r; }
+
     void setSectors(List<String> names, List<Integer> counts) {
         String focused = items.isEmpty() ? null : items.get(focus).name;
         items.clear();
@@ -295,7 +301,7 @@ final class OrbitMenuView extends View {
             if (Math.abs(a) > 0.78) continue;
             float fade = (float) Math.max(0, 1 - Math.pow(Math.abs(a) / 0.78, 2.2));
             float x = (float) (pcx + Math.cos(a) * R), y = (float) (pcy + Math.sin(a) * R);
-            boolean f = i == focus;
+            boolean f = i == focus && !gearFocused;
             Item it = items.get(i);
             int alpha = (int) (255 * fade);
 
@@ -500,16 +506,23 @@ final class OrbitMenuView extends View {
         text.setColor(Color.WHITE);
         // follows the system's 12/24-hour setting; in 12-hour mode a small AM/PM sits after the time
         Date nowD = new Date(now);
+        float clockLeft;
         if (android.text.format.DateFormat.is24HourFormat(getContext())) {
-            c.drawText(clock24.format(nowD), rx, y + h * 0.01f, text);
+            String tm = clock24.format(nowD);
+            c.drawText(tm, rx, y + h * 0.01f, text);
+            clockLeft = rx - text.measureText(tm);
         } else {
             mono.setTextAlign(Paint.Align.RIGHT);
             mono.setTextSize(h * 0.022f);
             mono.setColor(CYAN);
             String ap = ampm.format(nowD);
             c.drawText(ap, rx, y + h * 0.01f, mono);
-            c.drawText(clock12.format(nowD), rx - mono.measureText(ap) - h * 0.012f, y + h * 0.01f, text);
+            String tm = clock12.format(nowD);
+            float tx = rx - mono.measureText(ap) - h * 0.012f;
+            c.drawText(tm, tx, y + h * 0.01f, text);
+            clockLeft = tx - text.measureText(tm);
         }
+        if (settingsAction != null) drawGear(c, clockLeft - h * 0.06f, y - h * 0.008f, h, t);
         mono.setTextAlign(Paint.Align.RIGHT);
         mono.setTextSize(h * 0.019f);
         mono.setColor(ORANGE);
@@ -518,6 +531,57 @@ final class OrbitMenuView extends View {
         mono.setColor(DIM);
         c.drawText(telemetry, rx, h - m - h * 0.035f, mono);
 
+    }
+
+    /**
+     * Settings button: a gear in a disc. Focused, it gets a glowing cyan ring, a SETTINGS caption and
+     * the launcher's glitch: a burst of red/cyan split copies jittering for ~0.5 s, then a 2 s hold.
+     */
+    private void drawGear(Canvas c, float x, float y, int h, float t) {
+        float r = h * 0.03f;
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(gearFocused ? 0xE6061620 : 0x99061620);
+        c.drawCircle(x, y, r, p);
+        if (!gearFocused) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.3f * dp);
+            p.setColor(0xAA9FE9FF);
+            c.drawCircle(x, y, r, p);
+            Glyphs.draw(c, "System", x, y, r * 0.6f, 0xCC8CE1F0, 1.6f * dp, p, path, rect);
+            return;
+        }
+        long since = SystemClock.uptimeMillis() - gearFocusedAt;
+        boolean burst = since % 2520 < 520;
+        if (burst) {
+            float j = 5 * dp;
+            float dx1 = (rnd.nextFloat() - 0.5f) * 2 * j, dx2 = (rnd.nextFloat() - 0.5f) * 2 * j;
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(2f * dp);
+            p.setColor(0xB3FF2E55);
+            c.drawCircle(x + dx1, y, r, p);
+            Glyphs.draw(c, "System", x + dx1, y + (rnd.nextFloat() - 0.5f) * 2 * dp, r * 0.6f, 0xB3FF2E55, 1.8f * dp, p, path, rect);
+            p.setColor(0xB32EF2FF);
+            c.drawCircle(x + dx2, y, r, p);
+            Glyphs.draw(c, "System", x + dx2, y + (rnd.nextFloat() - 0.5f) * 2 * dp, r * 0.6f, 0xB32EF2FF, 1.8f * dp, p, path, rect);
+        }
+        glow.setColor(0x443FF7FF);
+        glow.setStrokeWidth(7 * dp);
+        c.drawCircle(x, y, r, glow);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(2f * dp);
+        p.setColor(CYAN);
+        c.drawCircle(x, y, r, p);
+        rect.set(x - r * 1.35f, y - r * 1.35f, x + r * 1.35f, y + r * 1.35f);
+        float rot = (t * 60) % 360;
+        c.drawArc(rect, rot, 50, false, p);
+        c.drawArc(rect, rot + 180, 50, false, p);
+        float ox = burst && rnd.nextInt(3) == 0 ? (rnd.nextFloat() - 0.5f) * 4 * dp : 0;
+        Glyphs.draw(c, "System", x + ox, y, r * 0.6f, Color.WHITE, 1.8f * dp, p, path, rect);
+        mono.setTextAlign(Paint.Align.CENTER);
+        mono.setTextSize(h * 0.016f);
+        mono.setColor(CYAN);
+        c.drawText("SETTINGS", x + ox, y + r * 1.35f + h * 0.025f, mono);
     }
 
     /** CPU temperature and free memory; anything unreadable is simply left out. */
@@ -541,8 +605,28 @@ final class OrbitMenuView extends View {
     @Override public boolean onKeyDown(int keyCode, KeyEvent e) {
         poke();
         if (items.isEmpty()) return super.onKeyDown(keyCode, e);
+        if (gearFocused) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                    gearFocused = false; focusChangedAt = SystemClock.uptimeMillis(); invalidate(); return true;
+                case KeyEvent.KEYCODE_DPAD_CENTER:
+                case KeyEvent.KEYCODE_ENTER:
+                case KeyEvent.KEYCODE_NUMPAD_ENTER:
+                case KeyEvent.KEYCODE_BUTTON_A:
+                    if (settingsAction != null) settingsAction.run(); return true;
+                case KeyEvent.KEYCODE_DPAD_UP:
+                case KeyEvent.KEYCODE_DPAD_LEFT:
+                case KeyEvent.KEYCODE_DPAD_RIGHT:
+                    return true;
+            }
+            return super.onKeyDown(keyCode, e);
+        }
         switch (keyCode) {
-            case KeyEvent.KEYCODE_DPAD_UP:   return move(-1);
+            case KeyEvent.KEYCODE_DPAD_UP:
+                if (focus == 0 && settingsAction != null) {
+                    gearFocused = true; gearFocusedAt = SystemClock.uptimeMillis(); invalidate(); return true;
+                }
+                return move(-1);
             case KeyEvent.KEYCODE_DPAD_DOWN: return move(1);
             case KeyEvent.KEYCODE_DPAD_LEFT: return true;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
