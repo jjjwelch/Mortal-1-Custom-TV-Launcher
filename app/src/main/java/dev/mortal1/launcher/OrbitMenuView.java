@@ -137,29 +137,19 @@ final class OrbitMenuView extends View {
 
     // ------------------------------------------------------------------ static layers
 
+    /** Plain black sky with sharp stars, at full resolution (no clouds, no blur). */
     private void buildSpace(int w, int h) {
-        space = Bitmap.createBitmap(Math.max(1, w / 2), Math.max(1, h / 2), Bitmap.Config.RGB_565);
+        space = Bitmap.createBitmap(Math.max(1, w), Math.max(1, h), Bitmap.Config.RGB_565);
         Canvas c = new Canvas(space);
-        float bw = space.getWidth(), bh = space.getHeight();
-        c.drawColor(0xFF02060B);
+        c.drawColor(0xFF000000);
         Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
         Random r = new Random(77);
-        // grey-teal nebula clouds, densest to the right where the reticle sits
-        int[] tints = {0x2A6C8C96, 0x22305A6E, 0x1E8AA6B0, 0x1A1E3A55, 0x18503A6A};
-        for (int i = 0; i < 26; i++) {
-            float x = bw * (0.35f + r.nextFloat() * 0.75f), y = bh * r.nextFloat();
-            float rad = bw * (0.08f + r.nextFloat() * 0.22f);
-            int col = tints[r.nextInt(tints.length)];
-            q.setShader(new RadialGradient(x, y, rad, col, col & 0x00FFFFFF, Shader.TileMode.CLAMP));
-            c.drawCircle(x, y, rad, q);
+        int n = (int) (w * h / 2600f);                  // ~800 stars at 1080p
+        for (int i = 0; i < n; i++) {
+            float b = r.nextFloat();
+            q.setColor(Color.argb(60 + (int) (b * b * 195), 225, 235, 255));
+            c.drawCircle(r.nextFloat() * w, r.nextFloat() * h, r.nextFloat() < 0.92f ? 0.6f * dp : 1.1f * dp, q);
         }
-        q.setShader(null);
-        for (int i = 0; i < 700; i++) {                 // fixed background stars
-            q.setColor(Color.argb(40 + r.nextInt(150), 220, 235, 255));
-            c.drawCircle(r.nextFloat() * bw, r.nextFloat() * bh, r.nextFloat() < 0.93f ? 0.5f : 1.0f, q);
-        }
-        q.setShader(new LinearGradient(0, bh * 0.8f, 0, bh, 0x00000000, 0x88000000, Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, bw, bh, q);
     }
 
     /** The sun's limb (only a sliver is on screen) with granulation and a static corona. Rendered once. */
@@ -241,7 +231,7 @@ final class OrbitMenuView extends View {
         lastFrame = nowMs;
         float t = animTime;
 
-        c.save(); c.scale(2f, 2f); c.drawBitmap(space, 0, 0, bmp); c.restore();
+        c.drawBitmap(space, 0, 0, null);
         drawStars(c, w, h, t);
         if (planet != null) {
             c.save(); c.scale(1 / planetScale, 1 / planetScale); c.drawBitmap(planet, 0, 0, bmp); c.restore();
@@ -282,6 +272,7 @@ final class OrbitMenuView extends View {
     private void drawOrbits(Canvas c, int w, int h, float t) {
         float plutoR = (w - pcx) * 0.97f;                     // Pluto's ring just inside the right edge
         solar.drawRings(c, p, pcx, pcy, orbitR(), plutoR, dp);
+        solar.drawBelt(c, p, pcx, pcy, orbitR(), plutoR, w, h, dp, t);
         solar.drawPlanets(c, p, pcx, pcy, orbitR(), plutoR, h, dp, t);
         p.setShader(null);
     }

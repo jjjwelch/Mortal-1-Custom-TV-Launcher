@@ -67,9 +67,88 @@ final class SolarSystem {
 
     /** Ring radius of planet i, given Mercury's ring and the radius Pluto's ring should have. */
     private static float ringR(int i, float rMercury, float rPluto) {
+        return radiusAt((double) PLANETS[i][1], rMercury, rPluto);
+    }
+
+    /** Screen radius for a distance from the sun in AU, on the same compressed scale as the rings. */
+    private static float radiusAt(double au, float rMercury, float rPluto) {
         double a0 = (double) PLANETS[0][1], aP = (double) PLANETS[PLANETS.length - 1][1];
         double k = Math.log(rPluto / rMercury) / Math.log(aP / a0);
-        return (float) (rMercury * Math.pow((double) PLANETS[i][1] / a0, k));
+        return (float) (rMercury * Math.pow(au / a0, k));
+    }
+
+    // ---------------------------------------------------------------- asteroid belt
+    //
+    // Main belt between Mars and Jupiter, 2.1-3.3 AU, densest around 2.7 AU, with the Kirkwood gaps
+    // (empty lanes cleared by Jupiter's resonances at 2.50, 2.82 and 2.95 AU). Each rock has its own
+    // eccentric orbit and speed (inner rocks faster, Kepler-style, compressed like the planets).
+    // Sizes follow a power law: thousands of specks, a few hundred pebbles, a handful of big ones,
+    // plus Ceres, Vesta and Pallas. Only rocks currently on screen are drawn, batched by size.
+    private static final int ROCKS = 1600;
+    private float[] rockA, rockE, rockW, rockTheta, rockSpeed;
+    private int[] rockBucket;
+    private static final int[] BUCKET_COL = {0x8C8C8478, 0xB09A9184, 0xD0B3A694, 0xF0CDBFAA};
+    private static final float[] BUCKET_SIZE = {1.0f, 1.5f, 2.2f, 3.0f};    // dp, point diameter
+    private float[][] pts;
+    private int[] ptsN;
+
+    private void buildBelt() {
+        Random r = new Random(4);
+        rockA = new float[ROCKS]; rockE = new float[ROCKS]; rockW = new float[ROCKS];
+        rockTheta = new float[ROCKS]; rockSpeed = new float[ROCKS]; rockBucket = new int[ROCKS];
+        float[] gaps = {2.50f, 2.82f, 2.95f};
+        for (int i = 0; i < ROCKS; i++) {
+            float a;
+            outer:
+            while (true) {
+                a = (float) (2.7 + r.nextGaussian() * 0.28);
+                if (a < 2.1f || a > 3.3f) continue;
+                for (float g : gaps) if (Math.abs(a - g) < 0.022f) continue outer;
+                break;
+            }
+            rockA[i] = a;
+            rockE[i] = r.nextFloat() * 0.12f;
+            rockW[i] = (float) (r.nextFloat() * Math.PI * 2);
+            rockTheta[i] = (float) (r.nextFloat() * Math.PI * 2);
+            rockSpeed[i] = (float) (0.018 * Math.pow(2.7 / a, 0.525));   // rad/s
+            float s = r.nextFloat();
+            rockBucket[i] = s < 0.70f ? 0 : s < 0.92f ? 1 : s < 0.99f ? 2 : 3;
+        }
+        // the big three, slightly larger and brighter: Ceres 2.77 AU, Vesta 2.36, Pallas 2.77
+        float[][] big = {{2.77f, 0.08f}, {2.36f, 0.09f}, {2.77f, 0.23f}};
+        for (int i = 0; i < big.length; i++) {
+            rockA[i] = big[i][0]; rockE[i] = big[i][1]; rockBucket[i] = 3;
+            rockSpeed[i] = (float) (0.018 * Math.pow(2.7 / rockA[i], 0.525));
+        }
+        pts = new float[4][ROCKS * 2];
+        ptsN = new int[4];
+    }
+
+    void drawBelt(Canvas c, Paint p, float cx, float cy, float rMercury, float rPluto, int w, int h, float dp, float t) {
+        if (rockA == null) buildBelt();
+        for (int b = 0; b < 4; b++) ptsN[b] = 0;
+        for (int i = 0; i < ROCKS; i++) {
+            double th = rockTheta[i] + rockSpeed[i] * t;
+            double cos = Math.cos(th);
+            if (cos <= 0) continue;                                    // far side of the sun: off screen
+            // true distance on an ellipse, mapped to screen with the rings' compressed scale
+            double au = rockA[i] * (1 - rockE[i] * rockE[i]) / (1 + rockE[i] * Math.cos(th - rockW[i]));
+            float R = radiusAt(au, rMercury, rPluto);
+            float x = (float) (cx + cos * R), y = (float) (cy + Math.sin(th) * R);
+            if (x < -4 || x > w + 4 || y < -4 || y > h + 4) continue;
+            int b = rockBucket[i];
+            pts[b][ptsN[b]++] = x;
+            pts[b][ptsN[b]++] = y;
+        }
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        for (int b = 0; b < 4; b++) {
+            if (ptsN[b] == 0) continue;
+            p.setColor(BUCKET_COL[b]);
+            p.setStrokeWidth(BUCKET_SIZE[b] * dp);
+            c.drawPoints(pts[b], 0, ptsN[b], p);
+        }
     }
 
     /** All nine rings, the same faint tone (Mercury's is the menu ring). */
