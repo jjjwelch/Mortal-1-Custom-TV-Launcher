@@ -18,3 +18,13 @@ The signing key comes from repository secrets (`SIGNING_KEYSTORE_B64`, `SIGNING_
 - [x] HUD readouts (SoC temperature, RAM)
 - [ ] Wi-Fi readout
 - [ ] Sound effects, warp transition into a sector
+
+## Settings theme
+
+`settingsoverlay/` builds **Mortal1-SettingsTheme.apk**, a resource overlay for the TV Settings app
+(`com.android.tv.settings`). It has no code: it replaces Settings' own colours by name (panel
+backgrounds, titles, list text, the focused-row highlight, icon circles, switches) with the launcher's
+navy and cyan. Install and enable with `scripts/tv_settings_theme.bat`; turn it off with
+`adb shell cmd overlay disable dev.mortal1.settingsoverlay`.
+
+`scripts/tv_12hour.bat` switches the box to 12-hour time; the launcher clock follows the system setting.
