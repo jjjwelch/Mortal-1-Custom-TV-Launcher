@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="preferenceTheme" format="reference" />
+    <style name="Theme.Settings" />
+    <style name="Theme.Settings.TwoPanel" />
+    <style name="SettingsWindowAnimationStyle" />
+    <style name="TvSettingsDialog" />
+    <style name="TwoPanelPreferenceTheme" />
+</resources>

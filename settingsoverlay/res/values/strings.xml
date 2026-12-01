@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fonts used by TV Settings' lists, headers and titles: the launcher's light Roboto, HUD monospace for section headers. -->
+<resources>
+    <string name="font" translatable="false">sans-serif-light</string>
+    <string name="light_font" translatable="false">sans-serif-light</string>
+    <string name="preference_list_item_text_font" translatable="false">sans-serif-light</string>
+    <string name="preference_list_item_secondary_text_font" translatable="false">sans-serif-light</string>
+    <string name="preference_subtitle_text_font" translatable="false">sans-serif-light</string>
+    <string name="preference_title_text_font" translatable="false">sans-serif-light</string>
+    <string name="preference_category_text_font" translatable="false">monospace</string>
+</resources>

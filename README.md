@@ -22,9 +22,19 @@ The signing key comes from repository secrets (`SIGNING_KEYSTORE_B64`, `SIGNING_
 ## Settings theme
 
 `settingsoverlay/` builds **Mortal1-SettingsTheme.apk**, a resource overlay for the TV Settings app
-(`com.android.tv.settings`). It has no code: it replaces Settings' own colours by name (panel
-backgrounds, titles, list text, the focused-row highlight, icon circles, switches) with the launcher's
-navy and cyan. Install and enable with `scripts/tv_settings_theme.bat`; turn it off with
-`adb shell cmd overlay disable dev.mortal1.settingsoverlay`.
+(`com.android.tv.settings`). It has no code. It:
+
+- recolours Settings' panels, titles, list text, focused-row highlight, icon circles and switches to the
+  launcher's navy and cyan, with the panels ~78% opaque;
+- replaces Settings' two-panel window theme so the window is **see-through**: the launcher keeps
+  animating (at idle speed) behind it, dimmed 35%;
+- switches Settings' list, header and title fonts to the launcher's light Roboto (section headers in
+  the HUD's monospace).
+
+Android only accepts an overlay like this when it is preinstalled, so it ships in the firmware
+(`/product/overlay`, enabled by `/product/overlay/config/config.xml`); see the Custom-FW repo.
+It is built with aapt2 (`settingsoverlay/build.sh`) rather than Gradle, because the window theme must
+reference Settings' own styles: `settingsoverlay/stub/` declares just those names with their IDs.
+Turn it off with `adb shell cmd overlay disable dev.mortal1.settingsoverlay`.
 
 `scripts/tv_12hour.bat` switches the box to 12-hour time; the launcher clock follows the system setting.

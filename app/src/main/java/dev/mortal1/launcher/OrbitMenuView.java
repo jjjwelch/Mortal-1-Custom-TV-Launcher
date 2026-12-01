@@ -53,6 +53,14 @@ final class OrbitMenuView extends View {
     private long lastInput = SystemClock.uptimeMillis(), lastFrame = 0;
     private float speed = 1f, animTime = 0f;
 
+    private boolean backgrounded;
+
+    /** Behind a see-through app (Settings): run at idle speed until we're in front again. */
+    void setBackgrounded(boolean b) {
+        backgrounded = b;
+        if (!b) poke();
+    }
+
     /** Call on any user input. */
     void poke() {
         boolean wasIdle = speed < 0.99f;
@@ -224,7 +232,7 @@ final class OrbitMenuView extends View {
         if (space == null) buildSpace(w, h);
         if (planet == null) buildPlanet(w, h);
         long nowMs = SystemClock.uptimeMillis();
-        boolean idle = nowMs - lastInput > IDLE_AFTER;
+        boolean idle = backgrounded || nowMs - lastInput > IDLE_AFTER;
         float target = idle ? IDLE_SPEED : 1f;
         speed += (target - speed) * (idle ? 0.02f : 0.12f);       // drift down slowly, bounce back quickly
         if (Math.abs(target - speed) < 0.005f) speed = target;

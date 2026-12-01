@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Replaces TV Settings' two-panel window theme. Same items as the original, except:
+    windowIsTranslucent  false -> true          (the home screen keeps showing behind Settings)
+    windowBackground     settings_background -> transparent
+    backgroundDimAmount  0.8 -> 0.35            (launcher dimmed, not blacked out)
+  References to Settings' own styles resolve against stub/ (names + IDs only).
+-->
+<resources>
+    <style name="Theme.Settings.TwoPanel" parent="@com.android.tv.settings:style/Theme.Settings">
+        <item name="android:backgroundDimAmount">0.35</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowAnimationStyle">@com.android.tv.settings:style/SettingsWindowAnimationStyle</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:alertDialogTheme">@com.android.tv.settings:style/TvSettingsDialog</item>
+        <item name="com.android.tv.settings:preferenceTheme">@com.android.tv.settings:style/TwoPanelPreferenceTheme</item>
+    </style>
+</resources>

@@ -38,14 +38,21 @@ jobs:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: gradle :app:assembleRelease :settingsoverlay:assembleRelease --no-daemon --stacktrace
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Build Settings theme overlay (aapt2)
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: mkdir -p out && sh settingsoverlay/build.sh "$PWD/out/Mortal1-SettingsTheme.apk"
 
       - name: Collect APK
         run: |
           mkdir -p out
           cp app/build/outputs/apk/release/*.apk out/Mortal1-Launcher.apk
           sha256sum out/Mortal1-Launcher.apk | tee out/Mortal1-Launcher.apk.sha256
-          cp settingsoverlay/build/outputs/apk/release/*.apk out/Mortal1-SettingsTheme.apk
           sha256sum out/Mortal1-SettingsTheme.apk | tee out/Mortal1-SettingsTheme.apk.sha256
 
       - uses: actions/upload-artifact@v4

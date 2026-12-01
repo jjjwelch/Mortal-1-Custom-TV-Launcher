@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "Mortal1Launcher"
-include ':app', ':settingsoverlay'
+include ':app'

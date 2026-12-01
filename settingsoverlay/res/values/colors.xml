@@ -2,9 +2,9 @@
 <!-- Launcher palette: space navy, HUD cyan #3FF7FF, ice #CFEFFF. Names must match com.android.tv.settings. -->
 <resources>
     <!-- panels -->
-    <color name="tp_fragment_container_background_color">#F2030810</color>
-    <color name="tp_preference_panel_background_color">#F2040B14</color>
-    <color name="tp_preview_panel_background_color">#F2071622</color>
+    <color name="tp_fragment_container_background_color">#00000000</color>   <!-- see-through: the launcher shows behind -->
+    <color name="tp_preference_panel_background_color">#C8040B14</color>     <!-- ~78% opaque -->
+    <color name="tp_preview_panel_background_color">#C8071622</color>
     <color name="settings_background">#FF030810</color>
     <color name="color_correction_palette_gradient_background_twopanel">#FF071622</color>
 

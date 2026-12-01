@@ -114,13 +114,20 @@ public final class LauncherActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        map.setBackgrounded(false);
         map.setRunning(panel.getVisibility() != View.VISIBLE);
         if (panel.getVisibility() != View.VISIBLE) map.requestFocus();
     }
 
+    // Paused = something see-through (the Settings theme) is on top: keep the sky moving, slowly.
+    // Stopped = fully covered: stop drawing.
     @Override protected void onPause() {
-        map.setRunning(false);
+        map.setBackgrounded(true);
         super.onPause();
+    }
+    @Override protected void onStop() {
+        map.setRunning(false);
+        super.onStop();
     }
 
     /** HOME pressed while we're already on top: go back to the chart. */
