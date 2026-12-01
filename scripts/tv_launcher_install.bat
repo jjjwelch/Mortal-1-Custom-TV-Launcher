@@ -14,10 +14,16 @@ adb.exe connect %IP%
 
 echo.
 echo === Downloading latest launcher build ===
-curl.exe -fL --retry 4 --retry-delay 3 --retry-all-errors -o "%DL%\Mortal1-Launcher.apk" %REL%/Mortal1-Launcher.apk || goto :fail
-curl.exe -fL --retry 4 --retry-delay 3 --retry-all-errors -o "%DL%\Mortal1-Launcher.apk.sha256" %REL%/Mortal1-Launcher.apk.sha256 || goto :fail
+set TRY=0
+:dl_launcher
+set /a TRY+=1
+curl.exe -fL --retry 4 --retry-delay 3 --retry-all-errors -H "Cache-Control: no-cache" -H "Pragma: no-cache" -o "%DL%\Mortal1-Launcher.apk" %REL%/Mortal1-Launcher.apk?nc=%RANDOM%%RANDOM% || goto :fail
+curl.exe -fL --retry 4 --retry-delay 3 --retry-all-errors -H "Cache-Control: no-cache" -H "Pragma: no-cache" -o "%DL%\Mortal1-Launcher.apk.sha256" %REL%/Mortal1-Launcher.apk.sha256?nc=%RANDOM%%RANDOM% || goto :fail
 for /f "tokens=1" %%h in (%DL%\Mortal1-Launcher.apk.sha256) do set WANT=%%h
-call :verify "%DL%\Mortal1-Launcher.apk" %WANT% || goto :fail
+call :verify "%DL%\Mortal1-Launcher.apk" %WANT% && goto :dl_ok
+if %TRY% LSS 3 ( echo Stale copy received - downloading again... & timeout /t 5 >nul & goto :dl_launcher )
+goto :fail
+:dl_ok
 
 echo.
 echo === Icon pack (Glitch Reflections TV) ===
@@ -25,7 +31,7 @@ adb.exe -s %IP% shell pm path dev.glitchreflections.tv | findstr /c:"package:" >
 if errorlevel 1 (
   if not exist "%DL%\Glitch-Reflections-TV-2.0.3.apk" (
     echo Downloading icon pack, 228 MB...
-    curl.exe -fL --retry 4 --retry-delay 3 --retry-all-errors -o "%DL%\Glitch-Reflections-TV-2.0.3.apk" %PACKURL% || goto :fail
+    curl.exe -fL --retry 4 --retry-delay 3 --retry-all-errors -H "Cache-Control: no-cache" -H "Pragma: no-cache" -o "%DL%\Glitch-Reflections-TV-2.0.3.apk" %PACKURL% || goto :fail
   )
   call :verify "%DL%\Glitch-Reflections-TV-2.0.3.apk" %PACKSHA% || goto :fail
   adb.exe -s %IP% install "%DL%\Glitch-Reflections-TV-2.0.3.apk" || goto :fail
