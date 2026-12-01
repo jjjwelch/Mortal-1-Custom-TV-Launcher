@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher palette: space navy, HUD cyan #3FF7FF, ice #CFEFFF. Names must match com.android.tv.settings. -->
+<resources>
+    <!-- panels -->
+    <color name="tp_fragment_container_background_color">#F2030810</color>
+    <color name="tp_preference_panel_background_color">#F2040B14</color>
+    <color name="tp_preview_panel_background_color">#F2071622</color>
+    <color name="settings_background">#FF030810</color>
+    <color name="color_correction_palette_gradient_background_twopanel">#FF071622</color>
+
+    <!-- titles and section headers -->
+    <color name="tp_preference_decor_title_text_color">#FF3FF7FF</color>
+    <color name="tp_preference_category_text_color">#FF3FF7FF</color>
+
+    <!-- list items -->
+    <color name="tp_preference_item_primary_text_default_color">#FFCFEFFF</color>
+    <color name="tp_preference_item_primary_text_focused_color">#FFFFFFFF</color>
+    <color name="tp_preference_item_primary_text_disabled_color">#FF4E6470</color>
+    <color name="tp_preference_item_secondary_text_default_color">#998FC6D6</color>
+    <color name="tp_preference_item_secondary_text_focused_color">#CC3FF7FF</color>
+    <color name="tp_preference_item_secondary_text_disabled_color">#FF4E6470</color>
+
+    <!-- round icon backgrounds -->
+    <color name="tp_preference_item_icon_default_background_color">#FF0A1C26</color>
+    <color name="tp_preference_item_icon_focused_background_color">#FF3FF7FF</color>
+
+    <!-- switches -->
+    <color name="tp_preference_switch_thumb_on_default_color">#FF3FF7FF</color>
+    <color name="tp_preference_switch_track_on_default_color">#803FF7FF</color>
+    <color name="tp_preference_switch_thumb_off_default_color">#FF8FA9B4</color>
+    <color name="tp_preference_switch_track_off_default_color">#FF263A44</color>
+
+    <!-- misc accents -->
+    <color name="tp_preference_wifi_signal_lock_unfocused">#FFCFEFFF</color>
+    <color name="tp_preference_wifi_signal_lock_focused">#FFFFFFFF</color>
+    <color name="info_title_text_color">#FFCFEFFF</color>
+    <color name="info_separator">#FF14313D</color>
+    <color name="preference_fallback_accent_color">#FF3FF7FF</color>
+</resources>

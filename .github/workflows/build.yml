@@ -37,13 +37,15 @@ jobs:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: gradle :app:assembleRelease --no-daemon --stacktrace
+        run: gradle :app:assembleRelease :settingsoverlay:assembleRelease --no-daemon --stacktrace
 
       - name: Collect APK
         run: |
           mkdir -p out
           cp app/build/outputs/apk/release/*.apk out/Mortal1-Launcher.apk
           sha256sum out/Mortal1-Launcher.apk | tee out/Mortal1-Launcher.apk.sha256
+          cp settingsoverlay/build/outputs/apk/release/*.apk out/Mortal1-SettingsTheme.apk
+          sha256sum out/Mortal1-SettingsTheme.apk | tee out/Mortal1-SettingsTheme.apk.sha256
 
       - uses: actions/upload-artifact@v4
         with:
@@ -55,6 +57,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest out/Mortal1-Launcher.apk out/Mortal1-Launcher.apk.sha256 \
+          gh release create latest out/Mortal1-Launcher.apk out/Mortal1-Launcher.apk.sha256 out/Mortal1-SettingsTheme.apk out/Mortal1-SettingsTheme.apk.sha256 \
             --prerelease --title "Latest build (run ${{ github.run_number }})" \
             --notes "Automatic build of ${{ github.sha }}. Install with scripts/install.bat."
