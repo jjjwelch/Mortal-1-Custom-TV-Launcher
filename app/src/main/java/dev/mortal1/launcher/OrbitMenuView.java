@@ -499,9 +499,9 @@ final class OrbitMenuView extends View {
         text.setLetterSpacing(0.05f);
         text.setTextSize(h * 0.05f);
         text.setColor(Color.WHITE);
-        // follows the system's 12/24-hour setting; in 12-hour mode a small AM/PM sits after the time
+        // 12-hour clock with a small AM/PM after the time
         Date nowD = new Date(now);
-        if (android.text.format.DateFormat.is24HourFormat(getContext())) {
+        if (false) {                                     // always 12-hour (AM/PM), as requested
             c.drawText(clock24.format(nowD), rx, clockBase, text);
         } else {
             mono.setTextAlign(Paint.Align.RIGHT);
