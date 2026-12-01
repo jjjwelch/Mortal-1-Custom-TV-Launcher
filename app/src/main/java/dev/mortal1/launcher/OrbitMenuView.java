@@ -595,7 +595,10 @@ final class OrbitMenuView extends View {
                 case KeyEvent.KEYCODE_NUMPAD_ENTER:
                 case KeyEvent.KEYCODE_BUTTON_A:
                     if (settingsAction != null) settingsAction.run(); return true;
-                case KeyEvent.KEYCODE_DPAD_UP:
+                case KeyEvent.KEYCODE_DPAD_UP:                  // wrap round to the bottom of the list
+                    gearFocused = false;
+                    jumpTo(items.size() - 1);
+                    return true;
                 case KeyEvent.KEYCODE_DPAD_LEFT:
                 case KeyEvent.KEYCODE_DPAD_RIGHT:
                     return true;
@@ -608,7 +611,11 @@ final class OrbitMenuView extends View {
                     gearFocused = true; gearFocusedAt = SystemClock.uptimeMillis(); invalidate(); return true;
                 }
                 return move(-1);
-            case KeyEvent.KEYCODE_DPAD_DOWN: return move(1);
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                if (focus == items.size() - 1 && settingsAction != null) {   // wrap round to the gear
+                    gearFocused = true; gearFocusedAt = SystemClock.uptimeMillis(); invalidate(); return true;
+                }
+                return move(1);
             case KeyEvent.KEYCODE_DPAD_LEFT: return true;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
             case KeyEvent.KEYCODE_DPAD_CENTER:
@@ -619,6 +626,13 @@ final class OrbitMenuView extends View {
                 return true;
         }
         return super.onKeyDown(keyCode, e);
+    }
+
+    /** Focus a list item directly; the orbit glides there. */
+    private void jumpTo(int i) {
+        focus = i;
+        focusChangedAt = SystemClock.uptimeMillis();
+        invalidate();
     }
 
     private boolean move(int d) {
