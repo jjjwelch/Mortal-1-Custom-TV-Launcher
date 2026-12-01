@@ -470,8 +470,10 @@ final class OrbitMenuView extends View {
 
     /** Glowing rounded frame with notched sides, and the HUD text inside it. */
     private void drawFrame(Canvas c, int w, int h, float t) {
-        float m = h * 0.03f, r = h * 0.05f, notch = h * 0.04f;
-        float L = m, T = m, Rr = w - m, B = h - m;
+        float m = h * 0.03f, r = h * 0.05f, notch = h * 0.04f;   // m: inset for the text inside the frame
+        float stroke = 1.6f * dp;
+        float fm = 1f + stroke / 2f;                     // frame line's outer edge sits 1 px from the screen edge
+        float L = fm, T = fm, Rr = w - fm, B = h - fm;
         path.reset();
         path.moveTo(L + r, T);
         path.lineTo(Rr - r, T);
@@ -494,7 +496,7 @@ final class OrbitMenuView extends View {
         glow.setStrokeWidth(8 * dp);
         c.drawPath(path, glow);
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(1.6f * dp);
+        p.setStrokeWidth(stroke);
         p.setColor(0xFFBFF6FF);
         c.drawPath(path, p);
 
