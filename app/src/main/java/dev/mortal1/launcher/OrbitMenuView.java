@@ -55,6 +55,10 @@ final class OrbitMenuView extends View {
 
     private boolean backgrounded;
     private float uiAlpha = 1f;
+    // Screensaver: once idle (10 min), everything that doesn't move fades away (stars, sun, rings,
+    // frame, text, menu); only the planets, moons and asteroids keep drifting. Any key brings it back.
+    private float still = 1f;
+    private final Paint fadePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
 
     /** Behind a see-through app (Settings): run at idle speed until we're in front again. */
     void setBackgrounded(boolean b) {
@@ -221,7 +225,7 @@ final class OrbitMenuView extends View {
         }
         p.setStyle(Paint.Style.FILL);
         p.setShader(coronaPulse);
-        p.setAlpha((int) (140 + 110 * Math.sin(t * 1.3)));
+        p.setAlpha((int) ((140 + 110 * Math.sin(t * 1.3)) * still));
         c.drawCircle(pcx, pcy, pr * 1.075f, p);
         p.setShader(null);
         p.setAlpha(255);
@@ -234,7 +238,11 @@ final class OrbitMenuView extends View {
         if (space == null) buildSpace(w, h);
         if (planet == null) buildPlanet(w, h);
         long nowMs = SystemClock.uptimeMillis();
-        boolean idle = backgrounded || nowMs - lastInput > IDLE_AFTER;
+        boolean saver = !backgrounded && nowMs - lastInput > IDLE_AFTER;
+        boolean idle = backgrounded || saver;
+        float stillTarget = saver ? 0f : 1f;
+        still += (stillTarget - still) * (saver ? 0.015f : 0.25f);   // ~10 s fade out (at idle fps), quick fade in
+        if (Math.abs(stillTarget - still) < 0.01f) still = stillTarget;
         float target = idle ? IDLE_SPEED : 1f;
         speed += (target - speed) * (idle ? 0.02f : 0.12f);       // drift down slowly, bounce back quickly
         if (Math.abs(target - speed) < 0.005f) speed = target;
@@ -242,11 +250,15 @@ final class OrbitMenuView extends View {
         lastFrame = nowMs;
         float t = animTime;
 
-        c.drawBitmap(space, 0, 0, null);
+        c.drawColor(Color.BLACK);
+        if (still > 0f) { fadePaint.setAlpha((int) (255 * still)); c.drawBitmap(space, 0, 0, fadePaint); }
         drawStars(c, w, h, t);
         if (planet != null) {
-            c.save(); c.scale(1 / planetScale, 1 / planetScale); c.drawBitmap(planet, 0, 0, bmp); c.restore();
-            drawCorona(c, t);
+            if (still > 0f) {
+                fadePaint.setAlpha((int) (255 * still));
+                c.save(); c.scale(1 / planetScale, 1 / planetScale); c.drawBitmap(planet, 0, 0, fadePaint); c.restore();
+                drawCorona(c, t);
+            }
         }
 
         scroll += (focus - scroll) * 0.22f;
@@ -254,7 +266,7 @@ final class OrbitMenuView extends View {
 
         drawOrbits(c, w, h, t);
         // menu + reticle fade out while the gear is selected or Settings is open over us
-        float uiTarget = (gearFocused || backgrounded) ? 0f : 1f;
+        float uiTarget = (gearFocused || backgrounded) ? 0f : still;
         uiAlpha += (uiTarget - uiAlpha) * 0.25f;
         if (Math.abs(uiTarget - uiAlpha) < 0.01f) uiAlpha = uiTarget;
         if (uiAlpha > 0f) {
@@ -263,7 +275,11 @@ final class OrbitMenuView extends View {
             if (!items.isEmpty()) drawReticle(c, w, h, t);
             if (layer >= 0) c.restoreToCount(layer);
         }
-        drawFrame(c, w, h, t);
+        if (still > 0f) {
+            int fl = still < 1f ? c.saveLayerAlpha(0, 0, w, h, (int) (255 * still)) : -1;
+            drawFrame(c, w, h, t);
+            if (fl >= 0) c.restoreToCount(fl);
+        }
 
         if (running) postInvalidateDelayed(speed < 0.5f ? 100 : 33);   // ~10 fps when idle
     }
@@ -275,7 +291,7 @@ final class OrbitMenuView extends View {
             float x = (starX[i] - t * 0.003f * starZ[i]) % 1f;
             if (x < 0) x += 1f;
             float tw = 0.5f + 0.5f * (float) Math.sin(t * (0.7f + starZ[i]) + starPhase[i]);
-            p.setColor(Color.argb((int) (220 * starZ[i] * tw), 230, 240, 255));
+            p.setColor(Color.argb((int) (220 * starZ[i] * tw * still), 230, 240, 255));
             c.drawCircle(x * w, starY[i] * h, (0.5f + starZ[i]) * dp * 0.7f, p);
         }
     }
@@ -290,7 +306,7 @@ final class OrbitMenuView extends View {
     /** Planet rings (Mercury's is the menu ring), then the planets and their moons travelling on them. */
     private void drawOrbits(Canvas c, int w, int h, float t) {
         float plutoR = (w - pcx) * 0.97f;                     // Pluto's ring just inside the right edge
-        solar.drawRings(c, p, pcx, pcy, orbitR(), plutoR, dp);
+        if (still > 0f) solar.drawRings(c, p, pcx, pcy, orbitR(), plutoR, dp, still);
         solar.drawBelt(c, p, pcx, pcy, orbitR(), plutoR, w, h, dp, t);
         solar.drawPlanets(c, p, pcx, pcy, orbitR(), plutoR, h, dp, t);
         p.setShader(null);
