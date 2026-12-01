@@ -54,11 +54,13 @@ final class OrbitMenuView extends View {
     private float speed = 1f, animTime = 0f;
 
     private boolean backgrounded;
+    private float uiAlpha = 1f;
 
     /** Behind a see-through app (Settings): run at idle speed until we're in front again. */
     void setBackgrounded(boolean b) {
         backgrounded = b;
         if (!b) poke();
+        invalidate();
     }
 
     /** Call on any user input. */
@@ -251,9 +253,15 @@ final class OrbitMenuView extends View {
         if (Math.abs(focus - scroll) < 0.002f) scroll = focus;
 
         drawOrbits(c, w, h, t);
-        drawItems(c, w, h, t);
-        if (!items.isEmpty()) {
-            drawReticle(c, w, h, t);
+        // menu + reticle fade out while the gear is selected or Settings is open over us
+        float target = (gearFocused || backgrounded) ? 0f : 1f;
+        uiAlpha += (target - uiAlpha) * 0.25f;
+        if (Math.abs(target - uiAlpha) < 0.01f) uiAlpha = target;
+        if (uiAlpha > 0f) {
+            int layer = uiAlpha < 1f ? c.saveLayerAlpha(0, 0, w, h, (int) (255 * uiAlpha)) : -1;
+            drawItems(c, w, h, t);
+            if (!items.isEmpty()) drawReticle(c, w, h, t);
+            if (layer >= 0) c.restoreToCount(layer);
         }
         drawFrame(c, w, h, t);
 
