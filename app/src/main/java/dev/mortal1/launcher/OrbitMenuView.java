@@ -155,7 +155,7 @@ final class OrbitMenuView extends View {
     /** The sun's limb (only a sliver is on screen) with granulation and a static corona. Rendered once. */
     private void buildPlanet(int w, int h) {
         planetScale = 0.5f;
-        float rim = pr * 1.45f;
+        float rim = pr * 1.12f;
         int bw = (int) ((pcx + rim) * planetScale) + 2, bh = (int) (h * planetScale) + 2;
         if (bw <= 0) return;
         planet = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
@@ -164,11 +164,12 @@ final class OrbitMenuView extends View {
         Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         // corona
-        float k = 1f / 1.45f;
-        q.setShader(new RadialGradient(cx, cy, R * 1.45f,
+        // glow reaches 0.11 sun radii past the edge (was 0.45: shrunk to a quarter)
+        float k = 1f / 1.1125f, span = 1f - k;
+        q.setShader(new RadialGradient(cx, cy, R * 1.1125f,
                 new int[]{0x00000000, 0xCCFFC060, 0x66FF9A30, 0x22FF7A20, 0x00FF6010},
-                new float[]{0f, k, k + 0.06f, k + 0.16f, 1f}, Shader.TileMode.CLAMP));
-        c.drawCircle(cx, cy, R * 1.45f, q);
+                new float[]{0f, k, k + span * 0.19f, k + span * 0.52f, 1f}, Shader.TileMode.CLAMP));
+        c.drawCircle(cx, cy, R * 1.1125f, q);
 
         // body, with limb darkening toward the edge
         q.setShader(new RadialGradient(cx, cy, R,
@@ -204,14 +205,14 @@ final class OrbitMenuView extends View {
     /** A soft corona that breathes, drawn over the static sun each frame. */
     private void drawCorona(Canvas c, float t) {
         if (coronaPulse == null) {
-            float k = 1f / 1.3f;
-            coronaPulse = new RadialGradient(pcx, pcy, pr * 1.3f,
-                    new int[]{0x00000000, 0x00000000, 0x88FFB050, 0x00FF8030}, new float[]{0f, k * 0.98f, k, 1f}, Shader.TileMode.CLAMP);
+            float k = 1f / 1.075f;
+            coronaPulse = new RadialGradient(pcx, pcy, pr * 1.075f,
+                    new int[]{0x00000000, 0x00000000, 0x88FFB050, 0x00FF8030}, new float[]{0f, k * 0.995f, k, 1f}, Shader.TileMode.CLAMP);
         }
         p.setStyle(Paint.Style.FILL);
         p.setShader(coronaPulse);
         p.setAlpha((int) (140 + 110 * Math.sin(t * 1.3)));
-        c.drawCircle(pcx, pcy, pr * 1.3f, p);
+        c.drawCircle(pcx, pcy, pr * 1.075f, p);
         p.setShader(null);
         p.setAlpha(255);
     }
