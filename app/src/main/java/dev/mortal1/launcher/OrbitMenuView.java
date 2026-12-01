@@ -78,7 +78,7 @@ final class OrbitMenuView extends View {
     private final SimpleDateFormat clock24 = new SimpleDateFormat("HH:mm", Locale.US);
     private final SimpleDateFormat clock12 = new SimpleDateFormat("h:mm", Locale.US);
     private final SimpleDateFormat ampm = new SimpleDateFormat("a", Locale.US);
-    private final SimpleDateFormat date = new SimpleDateFormat("EEEE MMMM d yyyy", Locale.US)   // Monday November 30 2026;
+    private final SimpleDateFormat date = new SimpleDateFormat("EEEE MMMM d yyyy", Locale.US);   // Monday November 30 2026
     private final Random rnd = new Random();
 
     private String telemetry = "";
