@@ -254,9 +254,9 @@ final class OrbitMenuView extends View {
 
         drawOrbits(c, w, h, t);
         // menu + reticle fade out while the gear is selected or Settings is open over us
-        float target = (gearFocused || backgrounded) ? 0f : 1f;
-        uiAlpha += (target - uiAlpha) * 0.25f;
-        if (Math.abs(target - uiAlpha) < 0.01f) uiAlpha = target;
+        float uiTarget = (gearFocused || backgrounded) ? 0f : 1f;
+        uiAlpha += (uiTarget - uiAlpha) * 0.25f;
+        if (Math.abs(uiTarget - uiAlpha) < 0.01f) uiAlpha = uiTarget;
         if (uiAlpha > 0f) {
             int layer = uiAlpha < 1f ? c.saveLayerAlpha(0, 0, w, h, (int) (255 * uiAlpha)) : -1;
             drawItems(c, w, h, t);
