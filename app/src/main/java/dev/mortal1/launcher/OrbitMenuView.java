@@ -55,6 +55,7 @@ final class OrbitMenuView extends View {
 
     private boolean backgrounded;
     private float uiAlpha = 1f;
+    private float menuFade = 1f;     // 0 while the gear is selected / Settings is open
     // Screensaver: once idle (10 min), everything that doesn't move fades away (stars, sun, rings,
     // frame, text, menu); only the planets, moons and asteroids keep drifting. Any key brings it back.
     private float still = 1f;
@@ -266,6 +267,9 @@ final class OrbitMenuView extends View {
 
         drawOrbits(c, w, h, t);
         // menu + reticle fade out while the gear is selected or Settings is open over us
+        float fadeTarget = (gearFocused || backgrounded) ? 0f : 1f;
+        menuFade += (fadeTarget - menuFade) * 0.25f;
+        if (Math.abs(fadeTarget - menuFade) < 0.01f) menuFade = fadeTarget;
         float uiTarget = (gearFocused || backgrounded) ? 0f : still;
         uiAlpha += (uiTarget - uiAlpha) * 0.25f;
         if (Math.abs(uiTarget - uiAlpha) < 0.01f) uiAlpha = uiTarget;
@@ -541,8 +545,10 @@ final class OrbitMenuView extends View {
         mono.setColor(ORANGE);
         c.drawText(date.format(nowD), rx, h * 0.104f, mono);
         // bottom-right corner: live telemetry
-        mono.setColor(DIM);
-        c.drawText(telemetry, w - h * 0.051f, h * 0.979f, mono);
+        if (menuFade > 0f) {                             // hides with the menu while Settings is up
+            mono.setColor(Color.argb((int) (Color.alpha(DIM) * menuFade), Color.red(DIM), Color.green(DIM), Color.blue(DIM)));
+            c.drawText(telemetry, w - h * 0.051f, h * 0.979f, mono);
+        }
 
     }
 
