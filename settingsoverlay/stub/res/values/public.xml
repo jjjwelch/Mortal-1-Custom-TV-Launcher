@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Real IDs from the box's TvSettings build, public so the overlay may reference them. -->
+<resources>
+    <public type="attr" name="preferenceTheme" id="0x7f040454" />
+    <public type="style" name="Theme.Settings" id="0x7f1203de" />
+    <public type="style" name="Theme.Settings.TwoPanel" id="0x7f1203e1" />
+    <public type="style" name="SettingsWindowAnimationStyle" id="0x7f1201dc" />
+    <public type="style" name="TvSettingsDialog" id="0x7f120453" />
+    <public type="style" name="TwoPanelPreferenceTheme" id="0x7f120459" />
+</resources>

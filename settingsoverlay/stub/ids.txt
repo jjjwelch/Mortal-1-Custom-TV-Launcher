@@ -1,6 +1,0 @@
-com.android.tv.settings:attr/preferenceTheme = 0x7f040454
-com.android.tv.settings:style/Theme.Settings = 0x7f1203de
-com.android.tv.settings:style/Theme.Settings.TwoPanel = 0x7f1203e1
-com.android.tv.settings:style/SettingsWindowAnimationStyle = 0x7f1201dc
-com.android.tv.settings:style/TvSettingsDialog = 0x7f120453
-com.android.tv.settings:style/TwoPanelPreferenceTheme = 0x7f120459

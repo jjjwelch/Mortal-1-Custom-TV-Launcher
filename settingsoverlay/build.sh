@@ -12,7 +12,7 @@ BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
 JAR=$(ls -d "$ANDROID_HOME"/platforms/android-3[4-9]/android.jar | sort -V | head -1)
 W=build; rm -rf $W; mkdir -p $W/stub $W/ov
 "$BT/aapt2" compile --dir stub/res -o $W/stub/res.zip
-"$BT/aapt2" link -o $W/stub.apk -I "$JAR" --manifest stub/AndroidManifest.xml --stable-ids stub/ids.txt $W/stub/res.zip
+"$BT/aapt2" link -o $W/stub.apk -I "$JAR" --manifest stub/AndroidManifest.xml $W/stub/res.zip
 "$BT/aapt2" compile --dir res -o $W/ov/res.zip
 "$BT/aapt2" link -o $W/unsigned.apk -I "$JAR" -I $W/stub.apk --manifest AndroidManifest.xml \
   --package-id 0x7e --allow-reserved-package-id --no-resource-removal \
