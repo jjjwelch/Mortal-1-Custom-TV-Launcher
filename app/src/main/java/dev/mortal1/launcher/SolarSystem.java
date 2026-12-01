@@ -72,13 +72,13 @@ final class SolarSystem {
         return (float) (rMercury * Math.pow((double) PLANETS[i][1] / a0, k));
     }
 
-    /** All nine rings; Mercury's (the menu ring) brighter, like before. */
+    /** All nine rings, the same faint tone (Mercury's is the menu ring). */
     void drawRings(Canvas c, Paint p, float cx, float cy, float rMercury, float rPluto, float dp) {
         p.setShader(null);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.2f * dp);
         for (int i = 0; i < PLANETS.length; i++) {
-            p.setColor(Color.argb(i == 0 ? 0x90 : 0x38, 200, 230, 245));
+            p.setColor(Color.argb(0x38, 200, 230, 245));             // all rings the same tone, the menu ring included
             c.drawCircle(cx, cy, ringR(i, rMercury, rPluto), p);
         }
     }
