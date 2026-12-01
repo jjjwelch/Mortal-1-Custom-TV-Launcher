@@ -1,0 +1,170 @@
+package dev.mortal1.launcher;
+
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
+
+import java.util.Random;
+
+/**
+ * The planets on the menu's orbits, from real data, squeezed to fit a TV screen.
+ *
+ * Distances: Mercury's ring is the menu ring. Every other ring is r = rMercury * (a / aMercury)^k,
+ * with k chosen so Pluto's ring lands at the right edge of the screen. That keeps every planet's
+ * distance ratio, compressed by the same power (at true scale Pluto would be 100 rings out).
+ *
+ * Sizes: planet and moon radii are in true proportion to each other (Jupiter = 4% of screen height);
+ * anything that would be smaller than about one pixel is drawn at one pixel.
+ *
+ * Moons: distances from their planet keep their real order and ratios, compressed with a square
+ * root so Callisto and Phobos both fit; speeds follow the real orbital periods, compressed the same
+ * way. Retrograde moons (Triton) go backwards. Gas giants show only their largest moons.
+ *
+ * Each planet travels the part of its ring that is on screen and re-enters at the top once it has
+ * left at the bottom, at a speed set by its real orbital period (compressed).
+ */
+final class SolarSystem {
+    // name, semi-major axis (AU), radius (km), orbital period (years), colour
+    private static final Object[][] PLANETS = {
+            {"Mercury", 0.387, 2440, 0.241, 0xFFA9A9A9},
+            {"Venus", 0.723, 6052, 0.615, 0xFFE8CDA0},
+            {"Earth", 1.000, 6371, 1.000, 0xFF4F8FD8},
+            {"Mars", 1.524, 3390, 1.881, 0xFFD0603A},
+            {"Jupiter", 5.203, 69911, 11.86, 0xFFD8B48A},
+            {"Saturn", 9.537, 58232, 29.46, 0xFFE3C88A},
+            {"Uranus", 19.19, 25362, 84.01, 0xFF9FE3E8},
+            {"Neptune", 30.07, 24622, 164.8, 0xFF4F72E0},
+            {"Pluto", 39.48, 1188, 248.0, 0xFFC8B8A8},
+    };
+    // planet index, radius (km), distance from planet (thousand km), period (days; negative = retrograde)
+    private static final double[][] MOONS = {
+            {2, 1737, 384.4, 27.32},                                   // Moon
+            {3, 11.3, 9.376, 0.319}, {3, 6.2, 23.46, 1.263},           // Phobos, Deimos
+            {4, 1822, 421.7, 1.769}, {4, 1561, 671.0, 3.551},          // Io, Europa
+            {4, 2634, 1070.4, 7.155}, {4, 2410, 1882.7, 16.69},        // Ganymede, Callisto
+            {5, 2575, 1221.9, 15.95}, {5, 764, 527.1, 4.518},          // Titan, Rhea
+            {5, 735, 3560.8, 79.32}, {5, 561, 377.4, 2.737},           // Iapetus, Dione
+            {5, 531, 294.6, 1.888},                                    // Tethys
+            {6, 789, 435.9, 8.706}, {6, 761, 583.5, 13.46},            // Titania, Oberon
+            {6, 585, 266.0, 4.144}, {6, 579, 191.0, 2.520},            // Umbriel, Ariel
+            {6, 236, 129.4, 1.413},                                    // Miranda
+            {7, 1353, 354.8, -5.877}, {7, 210, 117.6, 1.122},          // Triton (retrograde), Proteus
+            {8, 606, 19.6, 6.387},                                     // Charon
+    };
+
+    private final float[] phase = new float[PLANETS.length];
+    private final float[] moonPhase = new float[MOONS.length];
+    private final RectF oval = new RectF();
+
+    SolarSystem() {
+        Random r = new Random(1977);                                   // fixed: same layout every boot
+        for (int i = 0; i < phase.length; i++) phase[i] = r.nextFloat();
+        for (int i = 0; i < moonPhase.length; i++) moonPhase[i] = r.nextFloat();
+    }
+
+    /** Ring radius of planet i, given Mercury's ring and the radius Pluto's ring should have. */
+    private static float ringR(int i, float rMercury, float rPluto) {
+        double a0 = (double) PLANETS[0][1], aP = (double) PLANETS[PLANETS.length - 1][1];
+        double k = Math.log(rPluto / rMercury) / Math.log(aP / a0);
+        return (float) (rMercury * Math.pow((double) PLANETS[i][1] / a0, k));
+    }
+
+    /** All nine rings; Mercury's (the menu ring) brighter, like before. */
+    void drawRings(Canvas c, Paint p, float cx, float cy, float rMercury, float rPluto, float dp) {
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.2f * dp);
+        for (int i = 0; i < PLANETS.length; i++) {
+            p.setColor(Color.argb(i == 0 ? 0x90 : 0x38, 200, 230, 245));
+            c.drawCircle(cx, cy, ringR(i, rMercury, rPluto), p);
+        }
+    }
+
+    void drawPlanets(Canvas c, Paint p, float cx, float cy, float rMercury, float rPluto, int h, float dp, float t) {
+        float unit = h * 0.04f / 69911f;                              // px per km of radius
+        float minR = 0.6f * dp;
+        float moonScale = h * 0.055f;                                 // px per sqrt(million km)
+        for (int i = 0; i < PLANETS.length; i++) {
+            float R = ringR(i, rMercury, rPluto);
+            // sweep the on-screen arc, top to bottom
+            double half = Math.asin(Math.min(1.0, (h * 0.5 + 40 * dp) / R));
+            double years = (double) PLANETS[i][3];
+            double pass = 40.0 * Math.pow(years / 0.241, 0.35);        // seconds per pass: Mercury 40 s, Pluto ~7.5 min
+            double f = (t / pass + phase[i]) % 1.0;
+            double a = -half + f * 2 * half;
+            float x = (float) (cx + Math.cos(a) * R), y = (float) (cy + Math.sin(a) * R);
+            float pr = Math.max(minR, (int) PLANETS[i][2] * unit);
+            int col = (int) PLANETS[i][4];
+
+            // moons first so the planet sits on top of the ones passing behind it
+            for (int m = 0; m < MOONS.length; m++) {
+                if ((int) MOONS[m][0] != i) continue;
+                double dist = pr + moonScale * Math.sqrt(MOONS[m][2] / 1000.0);
+                double days = MOONS[m][3];
+                double per = 6.0 * Math.pow(Math.abs(days), 0.4);    // seconds per moon orbit
+                double ang = Math.signum(days) * (t / per + moonPhase[m]) * 2 * Math.PI;
+                float mx = (float) (x + Math.cos(ang) * dist), my = (float) (y + Math.sin(ang) * dist * 0.92);
+                float mr = Math.max(minR, (float) MOONS[m][1] * unit);
+                p.setShader(null);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0xFFD6DCE0);
+                c.drawCircle(mx, my, mr, p);
+            }
+
+            if (i == 5) drawSaturnRings(c, p, x, y, pr, dp, false);   // back half, behind the planet
+            // lit from the sun (to the left): bright spot offset toward it, dark limb away from it
+            float lx = (float) (x - Math.cos(a) * pr * 0.45f), ly = (float) (y - Math.sin(a) * pr * 0.45f);
+            p.setStyle(Paint.Style.FILL);
+            if (pr > 2.5f * dp) {
+                p.setShader(new RadialGradient(lx, ly, pr * 1.6f,
+                        new int[]{lighten(col), col, darken(col)}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+            } else {
+                p.setShader(null);
+                p.setColor(col);
+            }
+            c.drawCircle(x, y, pr, p);
+            p.setShader(null);
+            if (i == 4) {                                             // Jupiter's cloud bands
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Math.max(1f, pr * 0.09f));
+                p.setColor(0x55915E3A);
+                for (float b : new float[]{-0.45f, -0.15f, 0.2f, 0.5f}) {
+                    float hw = (float) Math.sqrt(Math.max(0, 1 - b * b)) * pr * 0.96f;
+                    c.drawLine(x - hw, y + b * pr, x + hw, y + b * pr, p);
+                }
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0x88B5523A);                                // Great Red Spot
+                oval.set(x + pr * 0.15f, y + pr * 0.22f, x + pr * 0.45f, y + pr * 0.38f);
+                c.drawOval(oval, p);
+            }
+            if (i == 5) drawSaturnRings(c, p, x, y, pr, dp, true);    // front half, over the planet
+        }
+    }
+
+    /** Saturn's rings as a tilted ellipse (real proportions: 1.24-2.27 planet radii). */
+    private void drawSaturnRings(Canvas c, Paint p, float x, float y, float pr, float dp, boolean front) {
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        for (int k = 0; k < 3; k++) {
+            float rr = pr * (1.45f + k * 0.3f);
+            p.setStrokeWidth(Math.max(1f, pr * 0.16f));
+            p.setColor(k == 1 ? 0xAAE8D4A6 : 0x77CDB58A);
+            oval.set(x - rr, y - rr * 0.32f, x + rr, y + rr * 0.32f);
+            c.save();
+            c.rotate(-18, x, y);
+            c.drawArc(oval, front ? 0 : 180, 180, false, p);
+            c.restore();
+        }
+    }
+
+    private static int lighten(int c) {
+        return Color.rgb(Math.min(255, Color.red(c) + 60), Math.min(255, Color.green(c) + 60), Math.min(255, Color.blue(c) + 60));
+    }
+
+    private static int darken(int c) {
+        return Color.rgb(Color.red(c) / 5, Color.green(c) / 5, Color.blue(c) / 5);
+    }
+}

@@ -276,21 +276,14 @@ final class OrbitMenuView extends View {
     private float orbitR() { return pr * 1.32f; }     // just outside the sun's glow
     private float step() { return (getHeight() * 0.118f) / orbitR(); }
 
+    private final SolarSystem solar = new SolarSystem();
+
+    /** Planet rings (Mercury's is the menu ring), then the planets and their moons travelling on them. */
     private void drawOrbits(Canvas c, int w, int h, float t) {
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(1.2f * dp);
-        float[] rs = {1.32f, 1.58f, 1.92f};                // menu orbit, then two outer orbits
-        int[] al = {0x90, 0x38, 0x22};
-        for (int i = 0; i < rs.length; i++) {
-            p.setColor(Color.argb(al[i], 200, 230, 245));
-            c.drawCircle(pcx, pcy, pr * rs[i], p);
-        }
-        // a satellite crawling along the outer orbit
-        double a = -0.9 + (t * 0.03) % 1.8;
-        float sx = (float) (pcx + Math.cos(a) * pr * 1.58f), sy = (float) (pcy + Math.sin(a) * pr * 1.58f);
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(CYAN);
-        c.drawCircle(sx, sy, 2.5f * dp, p);
+        float plutoR = (w - pcx) * 0.97f;                     // Pluto's ring just inside the right edge
+        solar.drawRings(c, p, pcx, pcy, orbitR(), plutoR, dp);
+        solar.drawPlanets(c, p, pcx, pcy, orbitR(), plutoR, h, dp, t);
+        p.setShader(null);
     }
 
     private void drawItems(Canvas c, int w, int h, float t) {
@@ -319,6 +312,21 @@ final class OrbitMenuView extends View {
                 c.drawRect(x, y - ir * 0.95f, Math.max(end, x + w * 0.30f), y - ir * 0.95f + 1.2f * dp, p);
             }
 
+            // selected: the same glitch as the Settings button, a ~0.5 s burst of red/cyan split copies every 2.5 s
+            boolean burst = f && (SystemClock.uptimeMillis() - focusChangedAt) % 2520 < 520;
+            if (burst) {
+                float j = 5 * dp;
+                float dx1 = (rnd.nextFloat() - 0.5f) * 2 * j, dx2 = (rnd.nextFloat() - 0.5f) * 2 * j;
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2f * dp);
+                p.setColor(0xB3FF2E55);
+                c.drawCircle(x + dx1, y, ir, p);
+                Glyphs.draw(c, it.name, x + dx1, y + (rnd.nextFloat() - 0.5f) * 2 * dp, ir * 0.55f, 0xB3FF2E55, 1.8f * dp, p, path, rect);
+                p.setColor(0xB32EF2FF);
+                c.drawCircle(x + dx2, y, ir, p);
+                Glyphs.draw(c, it.name, x + dx2, y + (rnd.nextFloat() - 0.5f) * 2 * dp, ir * 0.55f, 0xB32EF2FF, 1.8f * dp, p, path, rect);
+            }
+
             // icon disc
             p.setStyle(Paint.Style.FILL);
             p.setColor(Color.argb((int) (200 * fade), 6, 18, 26));
@@ -338,7 +346,8 @@ final class OrbitMenuView extends View {
                 c.drawArc(rect, rot, 50, false, p);
                 c.drawArc(rect, rot + 180, 50, false, p);
             }
-            Glyphs.draw(c, it.name, x, y, ir * 0.55f, f ? CYAN : Color.argb(alpha, 140, 225, 240), 1.6f * dp, p, path, rect);
+            float gx = burst && rnd.nextInt(3) == 0 ? (rnd.nextFloat() - 0.5f) * 4 * dp : 0;
+            Glyphs.draw(c, it.name, x + gx, y, ir * 0.55f, f ? CYAN : Color.argb(alpha, 140, 225, 240), 1.6f * dp, p, path, rect);
 
             // label
             text.setTextAlign(Paint.Align.LEFT);
@@ -346,7 +355,7 @@ final class OrbitMenuView extends View {
             text.setTextSize((f ? 0.040f : 0.031f) * h);
             text.setColor(f ? Color.WHITE : Color.argb((int) (200 * fade), 200, 225, 235));
             String label = it.name.toUpperCase(Locale.US);
-            if (f && SystemClock.uptimeMillis() - focusChangedAt < 260) glitchText(c, label, lx, y + text.getTextSize() * 0.35f);
+            if (burst) glitchText(c, label, lx, y + text.getTextSize() * 0.35f);
             else c.drawText(label, lx, y + text.getTextSize() * 0.35f, text);
         }
     }
