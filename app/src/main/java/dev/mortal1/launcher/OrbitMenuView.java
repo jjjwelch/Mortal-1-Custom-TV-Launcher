@@ -75,7 +75,9 @@ final class OrbitMenuView extends View {
     private final Paint bmp = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Path path = new Path();
     private final RectF rect = new RectF();
-    private final SimpleDateFormat clock = new SimpleDateFormat("HH:mm", Locale.US);
+    private final SimpleDateFormat clock24 = new SimpleDateFormat("HH:mm", Locale.US);
+    private final SimpleDateFormat clock12 = new SimpleDateFormat("h:mm", Locale.US);
+    private final SimpleDateFormat ampm = new SimpleDateFormat("a", Locale.US);
     private final SimpleDateFormat date = new SimpleDateFormat("EEE dd MMM yyyy", Locale.US);
     private final Random rnd = new Random();
 
@@ -496,7 +498,18 @@ final class OrbitMenuView extends View {
         text.setLetterSpacing(0.05f);
         text.setTextSize(h * 0.05f);
         text.setColor(Color.WHITE);
-        c.drawText(clock.format(new Date(now)), rx, y + h * 0.01f, text);
+        // follows the system's 12/24-hour setting; in 12-hour mode a small AM/PM sits after the time
+        Date nowD = new Date(now);
+        if (android.text.format.DateFormat.is24HourFormat(getContext())) {
+            c.drawText(clock24.format(nowD), rx, y + h * 0.01f, text);
+        } else {
+            mono.setTextAlign(Paint.Align.RIGHT);
+            mono.setTextSize(h * 0.022f);
+            mono.setColor(CYAN);
+            String ap = ampm.format(nowD);
+            c.drawText(ap, rx, y + h * 0.01f, mono);
+            c.drawText(clock12.format(nowD), rx - mono.measureText(ap) - h * 0.012f, y + h * 0.01f, text);
+        }
         mono.setTextAlign(Paint.Align.RIGHT);
         mono.setTextSize(h * 0.019f);
         mono.setColor(ORANGE);
