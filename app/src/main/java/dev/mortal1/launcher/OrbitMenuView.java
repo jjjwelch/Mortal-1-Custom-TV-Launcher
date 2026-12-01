@@ -78,7 +78,7 @@ final class OrbitMenuView extends View {
     private final SimpleDateFormat clock24 = new SimpleDateFormat("HH:mm", Locale.US);
     private final SimpleDateFormat clock12 = new SimpleDateFormat("h:mm", Locale.US);
     private final SimpleDateFormat ampm = new SimpleDateFormat("a", Locale.US);
-    private final SimpleDateFormat date = new SimpleDateFormat("EEE dd MMM yyyy", Locale.US);
+    private final SimpleDateFormat date = new SimpleDateFormat("EEEE MMMM d yyyy", Locale.US)   // Monday November 30 2026;
     private final Random rnd = new Random();
 
     private String telemetry = "";
@@ -441,25 +441,6 @@ final class OrbitMenuView extends View {
             }
             c.drawText(lines[i], cx, ly, text);
         }
-
-        // count badge on the lower right of the ring (like the "first look" disc)
-        double ba = Math.toRadians(42);
-        float bx = (float) (cx + Math.cos(ba) * R), by = (float) (cy + Math.sin(ba) * R), br = R * 0.26f;
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(0xE6061620);
-        c.drawCircle(bx, by, br, p);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(1.6f * dp);
-        p.setColor(0xFFCFEFFF);
-        c.drawCircle(bx, by, br, p);
-        text.setLetterSpacing(0.05f);
-        text.setTextSize(br * 0.80f);
-        text.setColor(Color.WHITE);
-        c.drawText(String.format(Locale.US, "%02d", it.count), bx, by + br * 0.18f, text);
-        text.setLetterSpacing(0.25f);
-        text.setTextSize(br * 0.24f);
-        text.setColor(ICE);
-        c.drawText(it.count == 1 ? "SYSTEM" : "SYSTEMS", bx, by + br * 0.56f, text);
     }
 
     private static String longest(String[] a) {
@@ -500,41 +481,36 @@ final class OrbitMenuView extends View {
         p.setColor(0xFFBFF6FF);
         c.drawPath(path, p);
 
-        float y = m + h * 0.06f;
-        // top-right: clock, date, live telemetry
+        // top-right corner: settings gear in the corner, clock to its left, date under the clock
         long now = System.currentTimeMillis();
         if (now - telemetryAt > 3000) { telemetry = readTelemetry(); telemetryAt = now; }
-        float rx = w - m - h * 0.05f;
+        float gx = w - h * 0.06f, gy = h * 0.0625f;
+        float rx = settingsAction != null ? gx - h * 0.054f : w - h * 0.05f;
+        float clockBase = h * 0.069f;
         text.setTextAlign(Paint.Align.RIGHT);
         text.setLetterSpacing(0.05f);
         text.setTextSize(h * 0.05f);
         text.setColor(Color.WHITE);
         // follows the system's 12/24-hour setting; in 12-hour mode a small AM/PM sits after the time
         Date nowD = new Date(now);
-        float clockLeft;
         if (android.text.format.DateFormat.is24HourFormat(getContext())) {
-            String tm = clock24.format(nowD);
-            c.drawText(tm, rx, y + h * 0.01f, text);
-            clockLeft = rx - text.measureText(tm);
+            c.drawText(clock24.format(nowD), rx, clockBase, text);
         } else {
             mono.setTextAlign(Paint.Align.RIGHT);
             mono.setTextSize(h * 0.022f);
             mono.setColor(CYAN);
             String ap = ampm.format(nowD);
-            c.drawText(ap, rx, y + h * 0.01f, mono);
-            String tm = clock12.format(nowD);
-            float tx = rx - mono.measureText(ap) - h * 0.012f;
-            c.drawText(tm, tx, y + h * 0.01f, text);
-            clockLeft = tx - text.measureText(tm);
+            c.drawText(ap, rx, clockBase, mono);
+            c.drawText(clock12.format(nowD), rx - mono.measureText(ap) - h * 0.012f, clockBase, text);
         }
-        if (settingsAction != null) drawGear(c, clockLeft - h * 0.06f, y - h * 0.008f, h, t);
+        if (settingsAction != null) drawGear(c, gx, gy, h, t);
         mono.setTextAlign(Paint.Align.RIGHT);
         mono.setTextSize(h * 0.019f);
         mono.setColor(ORANGE);
-        c.drawText(date.format(new Date(now)).toUpperCase(Locale.US), rx, y + h * 0.045f, mono);
-        // bottom-right: live telemetry
+        c.drawText(date.format(nowD), rx, h * 0.104f, mono);
+        // bottom-right corner: live telemetry
         mono.setColor(DIM);
-        c.drawText(telemetry, rx, h - m - h * 0.035f, mono);
+        c.drawText(telemetry, w - h * 0.051f, h * 0.979f, mono);
 
     }
 
