@@ -264,8 +264,10 @@ final class OrbitMenuView extends View {
         }
     }
 
-    private float orbitR() { return pr * 1.32f; }     // just outside the sun's glow
-    private float step() { return (getHeight() * 0.118f) / orbitR(); }
+    private float orbitR() { return pr * 1.32f; }     // Mercury's ring
+    /** The menu's own arc (no ring drawn): halfway between the sun's glow (1.1125 R) and Mercury's ring. */
+    private float menuR() { return pr * (1.1125f + 1.32f) / 2f; }
+    private float step() { return (getHeight() * 0.118f) / menuR(); }
 
     private final SolarSystem solar = new SolarSystem();
 
@@ -279,7 +281,7 @@ final class OrbitMenuView extends View {
     }
 
     private void drawItems(Canvas c, int w, int h, float t) {
-        float R = orbitR(), st = step(), ir = h * 0.034f;
+        float R = menuR(), st = step(), ir = h * 0.034f;
         for (int i = 0; i < items.size(); i++) {
             float off = i - scroll;
             double a = off * st;
