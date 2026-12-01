@@ -85,7 +85,7 @@ final class SolarSystem {
 
     void drawPlanets(Canvas c, Paint p, float cx, float cy, float rMercury, float rPluto, int h, float dp, float t) {
         float unit = h * 0.04f / 69911f;                              // px per km of radius
-        float minR = 0.6f * dp;
+        float minR = 1f * dp;                                       // smallest visible dot (Pluto, Mercury, most moons)
         float moonScale = h * 0.055f;                                 // px per sqrt(million km)
         for (int i = 0; i < PLANETS.length; i++) {
             float R = ringR(i, rMercury, rPluto);
