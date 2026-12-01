@@ -265,8 +265,8 @@ final class OrbitMenuView extends View {
     }
 
     private float orbitR() { return pr * 1.32f; }     // Mercury's ring
-    /** The menu's own arc (no ring drawn): halfway between the sun's glow (1.1125 R) and Mercury's ring. */
-    private float menuR() { return pr * (1.1125f + 1.32f) / 2f; }
+    /** The menu's own arc (no ring drawn), centred by eye between the sun's glow (1.1125 R) and Mercury's ring (1.32 R). */
+    private float menuR() { return pr * 1.171f; }
     private float step() { return (getHeight() * 0.118f) / menuR(); }
 
     private final SolarSystem solar = new SolarSystem();
