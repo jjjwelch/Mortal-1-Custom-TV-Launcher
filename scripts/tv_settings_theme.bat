@@ -8,8 +8,8 @@ set DL=%CD%\launcher_dl
 set REL=https://github.com/jjjwelch/Mortal-1-Custom-TV-Launcher/releases/download/latest
 if not exist "%DL%" mkdir "%DL%"
 adb.exe connect %IP%
-curl.exe -fL -o "%DL%\Mortal1-SettingsTheme.apk" %REL%/Mortal1-SettingsTheme.apk || goto :fail
-curl.exe -fL -o "%DL%\Mortal1-SettingsTheme.apk.sha256" %REL%/Mortal1-SettingsTheme.apk.sha256 || goto :fail
+curl.exe -fL --retry 4 --retry-delay 3 --retry-all-errors -o "%DL%\Mortal1-SettingsTheme.apk" %REL%/Mortal1-SettingsTheme.apk || goto :fail
+curl.exe -fL --retry 4 --retry-delay 3 --retry-all-errors -o "%DL%\Mortal1-SettingsTheme.apk.sha256" %REL%/Mortal1-SettingsTheme.apk.sha256 || goto :fail
 for /f "tokens=1" %%h in (%DL%\Mortal1-SettingsTheme.apk.sha256) do set WANT=%%h
 for /f %%h in ('powershell -NoProfile -Command "(Get-FileHash -Algorithm SHA256 '%DL%\Mortal1-SettingsTheme.apk').Hash.ToLower()"') do set GOT=%%h
 if /i not "%GOT%"=="%WANT%" ( echo CHECKSUM MISMATCH - not installing. & goto :fail )

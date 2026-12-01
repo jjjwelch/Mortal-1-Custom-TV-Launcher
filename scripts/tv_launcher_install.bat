@@ -14,8 +14,8 @@ adb.exe connect %IP%
 
 echo.
 echo === Downloading latest launcher build ===
-curl.exe -fL -o "%DL%\Mortal1-Launcher.apk" %REL%/Mortal1-Launcher.apk || goto :fail
-curl.exe -fL -o "%DL%\Mortal1-Launcher.apk.sha256" %REL%/Mortal1-Launcher.apk.sha256 || goto :fail
+curl.exe -fL --retry 4 --retry-delay 3 --retry-all-errors -o "%DL%\Mortal1-Launcher.apk" %REL%/Mortal1-Launcher.apk || goto :fail
+curl.exe -fL --retry 4 --retry-delay 3 --retry-all-errors -o "%DL%\Mortal1-Launcher.apk.sha256" %REL%/Mortal1-Launcher.apk.sha256 || goto :fail
 for /f "tokens=1" %%h in (%DL%\Mortal1-Launcher.apk.sha256) do set WANT=%%h
 call :verify "%DL%\Mortal1-Launcher.apk" %WANT% || goto :fail
 
@@ -25,7 +25,7 @@ adb.exe -s %IP% shell pm path dev.glitchreflections.tv | findstr /c:"package:" >
 if errorlevel 1 (
   if not exist "%DL%\Glitch-Reflections-TV-2.0.3.apk" (
     echo Downloading icon pack, 228 MB...
-    curl.exe -fL -o "%DL%\Glitch-Reflections-TV-2.0.3.apk" %PACKURL% || goto :fail
+    curl.exe -fL --retry 4 --retry-delay 3 --retry-all-errors -o "%DL%\Glitch-Reflections-TV-2.0.3.apk" %PACKURL% || goto :fail
   )
   call :verify "%DL%\Glitch-Reflections-TV-2.0.3.apk" %PACKSHA% || goto :fail
   adb.exe -s %IP% install "%DL%\Glitch-Reflections-TV-2.0.3.apk" || goto :fail
