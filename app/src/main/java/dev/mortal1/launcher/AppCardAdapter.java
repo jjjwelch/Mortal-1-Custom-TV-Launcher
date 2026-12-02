@@ -175,7 +175,6 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
         v.setScaleX(sc); v.setScaleY(sc);
         h.img.clearColorFilter();
     }
-    }
 
     @Override public void onViewRecycled(Card h) { h.stopAnim(); }
 
