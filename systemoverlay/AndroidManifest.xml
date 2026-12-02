@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  System tweaks for the Mortal-1 box: a static (always-on) overlay of the framework (package "android").
+  Built for SDK 28 like the box's own OpenGApps ATVOverlay: preinstalled overlays of that age may change
+  any framework setting. Ships in the firmware at /product/overlay.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.mortal1.systemoverlay">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="28" />
+    <overlay android:targetPackage="android" android:isStatic="true" android:priority="100" />
+    <application android:hasCode="false" android:label="Mortal-1 system tweaks" />
+</manifest>

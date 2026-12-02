@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fixed volume (the TV controls loudness): every stream stays at maximum from boot, the volume
+         keys no longer change the box's volume and no volume panel appears. -->
+    <bool name="config_useFixedVolume">true</bool>
+    <!-- No "listening at high volume" warnings. -->
+    <bool name="config_safe_media_volume_enabled">false</bool>
+</resources>

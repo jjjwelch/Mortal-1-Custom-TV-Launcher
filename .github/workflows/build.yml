@@ -46,7 +46,10 @@ jobs:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
           VERSION_CODE: ${{ github.run_number }}
-        run: mkdir -p out && sh settingsoverlay/build.sh "$PWD/out/Mortal1-SettingsTheme.apk"
+        run: |
+          mkdir -p out
+          sh settingsoverlay/build.sh "$PWD/out/Mortal1-SettingsTheme.apk"
+          sh systemoverlay/build.sh "$PWD/out/Mortal1-SystemTweaks.apk"
 
       - name: Collect APK
         run: |
@@ -54,6 +57,7 @@ jobs:
           cp app/build/outputs/apk/release/*.apk out/Mortal1-Launcher.apk
           sha256sum out/Mortal1-Launcher.apk | tee out/Mortal1-Launcher.apk.sha256
           sha256sum out/Mortal1-SettingsTheme.apk | tee out/Mortal1-SettingsTheme.apk.sha256
+          sha256sum out/Mortal1-SystemTweaks.apk | tee out/Mortal1-SystemTweaks.apk.sha256
 
       - uses: actions/upload-artifact@v4
         with:
@@ -65,7 +69,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # replace the files in place (no delete), so the download links never disappear mid-update
-          FILES="out/Mortal1-Launcher.apk out/Mortal1-Launcher.apk.sha256 out/Mortal1-SettingsTheme.apk out/Mortal1-SettingsTheme.apk.sha256"
+          FILES="out/Mortal1-Launcher.apk out/Mortal1-Launcher.apk.sha256 out/Mortal1-SettingsTheme.apk out/Mortal1-SettingsTheme.apk.sha256 out/Mortal1-SystemTweaks.apk out/Mortal1-SystemTweaks.apk.sha256"
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest $FILES --clobber
             gh release edit latest --title "Latest build (run ${{ github.run_number }})" \

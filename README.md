@@ -38,3 +38,10 @@ reference Settings' own styles: `settingsoverlay/stub/` declares just those name
 Turn it off with `adb shell cmd overlay disable dev.mortal1.settingsoverlay`.
 
 `scripts/tv_12hour.bat` switches the box to 12-hour time; the launcher clock follows the system setting.
+
+## System tweaks
+
+`systemoverlay/` builds **Mortal1-SystemTweaks.apk**, a static framework overlay shipped in the firmware:
+fixed volume (every stream at maximum, volume keys and volume panel do nothing; the TV controls loudness)
+and no high-volume warnings. Notifications are silenced and hidden separately, by Do Not Disturb
+(priority mode: media and alarms only) and turning off heads-up pop-ups.
