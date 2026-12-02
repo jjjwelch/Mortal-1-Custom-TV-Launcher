@@ -55,6 +55,19 @@ final class SolarSystem {
             {8, 606, 19.6, 6.387},                                     // Charon
     };
 
+    private static final String[] MOON_NAMES = {"Moon", "Phobos", "Deimos", "Io", "Europa", "Ganymede", "Callisto",
+            "Titan", "Rhea", "Iapetus", "Dione", "Tethys", "Titania", "Oberon", "Umbriel", "Ariel", "Miranda",
+            "Triton", "Proteus", "Charon"};
+
+    // The body shown in the reticle gets a ring hugging it and a name flag, wherever it is on screen.
+    private String highlight;
+    private float highlightAlpha;
+    private final Paint tag = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private float tagX, tagY, tagR;
+    private boolean tagVisible;
+
+    void setHighlight(String name, float alpha) { highlight = name; highlightAlpha = alpha; }
+
     private final float[] phase = new float[PLANETS.length];
     private final float[] moonPhase = new float[MOONS.length];
     private final RectF oval = new RectF();
@@ -162,6 +175,44 @@ final class SolarSystem {
         }
     }
 
+    private void mark(float x, float y, float r) { tagX = x; tagY = y; tagR = r; tagVisible = true; }
+
+    /** Ring hugging the highlighted body, plus a leader line to a flag with its name. */
+    private void drawTag(Canvas c, int h, float dp) {
+        tagVisible = false;
+        if (highlightAlpha <= 0f || highlight == null) return;
+        int a = (int) (255 * highlightAlpha);
+        int w = c.getWidth();
+        if (tagX < -tagR || tagX > w + tagR || tagY < -tagR || tagY > h + tagR) return;   // off screen
+        float rr = tagR + 5 * dp;
+        tag.setStyle(Paint.Style.STROKE);
+        tag.setStrokeWidth(1.5f * dp);
+        tag.setColor(Color.argb(a, 63, 247, 255));
+        c.drawCircle(tagX, tagY, rr, tag);
+        // flag goes up and to the right, or to the left near the right edge / top
+        boolean left = tagX > w * 0.80f;
+        boolean down = tagY < h * 0.12f;
+        float sx = (float) (tagX + (left ? -1 : 1) * rr * 0.7071f), sy = (float) (tagY + (down ? 1 : -1) * rr * 0.7071f);
+        float ex = sx + (left ? -1 : 1) * 16 * dp, ey = sy + (down ? 1 : -1) * 16 * dp;
+        c.drawLine(sx, sy, ex, ey, tag);
+        String label = highlight.toUpperCase(java.util.Locale.US);
+        tag.setStyle(Paint.Style.FILL);
+        tag.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD));
+        tag.setTextSize(h * 0.019f);
+        tag.setLetterSpacing(0.12f);
+        float tw = tag.measureText(label), pad = 6 * dp, bh = h * 0.019f + pad * 1.4f;
+        float bx0 = left ? ex - tw - pad * 2 : ex, by0 = down ? ey : ey - bh;
+        tag.setColor(Color.argb((int) (a * 0.75f), 4, 14, 22));
+        c.drawRect(bx0, by0, bx0 + tw + pad * 2, by0 + bh, tag);
+        tag.setStyle(Paint.Style.STROKE);
+        tag.setStrokeWidth(1.2f * dp);
+        tag.setColor(Color.argb(a, 63, 247, 255));
+        c.drawRect(bx0, by0, bx0 + tw + pad * 2, by0 + bh, tag);
+        tag.setStyle(Paint.Style.FILL);
+        tag.setColor(Color.argb(a, 230, 250, 255));
+        c.drawText(label, bx0 + pad, by0 + bh - pad * 0.95f, tag);
+    }
+
     void drawPlanets(Canvas c, Paint p, float cx, float cy, float rMercury, float rPluto, int h, float dp, float t) {
         float unit = h * 0.04f / 69911f;                              // px per km of radius
         float minR = 1f * dp;                                       // smallest visible dot (Pluto, Mercury, most moons)
@@ -191,6 +242,7 @@ final class SolarSystem {
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(0xFFD6DCE0);
                 c.drawCircle(mx, my, mr, p);
+                if (MOON_NAMES[m].equals(highlight)) mark(mx, my, mr);
             }
 
             if (i == 5) drawSaturnRings(c, p, x, y, pr, dp, false);   // back half, behind the planet
@@ -220,7 +272,9 @@ final class SolarSystem {
                 c.drawOval(oval, p);
             }
             if (i == 5) drawSaturnRings(c, p, x, y, pr, dp, true);    // front half, over the planet
+            if (PLANETS[i][0].equals(highlight)) mark(x, y, i == 5 ? pr * 2.3f : pr);
         }
+        if (tagVisible) drawTag(c, h, dp);
     }
 
     /** Saturn's rings as a tilted ellipse (real proportions: 1.24-2.27 planet radii). */

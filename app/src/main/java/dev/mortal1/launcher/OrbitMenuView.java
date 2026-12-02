@@ -55,7 +55,35 @@ final class OrbitMenuView extends View {
 
     private boolean backgrounded;
     private float uiAlpha = 1f;
-    private static final float RETICLE_X = 0.504f;   // reticle centre, fraction of screen width (user's mock-up)
+    private static final float RETICLE_X = 0.504f;
+    private static final float RETICLE_Y = 0.49f, RETICLE_R = 0.255f;   // centre y and radius, fractions of height
+
+    // Reticle portrait: a planet or moon behind the sector name, changing every 10 s (cross-fade).
+    private static final long BODY_PERIOD = 10_000, BODY_FADE = 900;
+    private static final float BODY_OPACITY = 0.55f;
+    private final android.util.LruCache<String, Bitmap> bodyCache = new android.util.LruCache<>(3);
+    private final java.util.Set<String> bodyPending = new java.util.HashSet<>();
+    private final java.util.concurrent.ExecutorService bodyExec = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private int bodySize;
+    private final Paint bodyPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+    private final Path bodyClip = new Path();
+
+    private static String bodyAt(long ms) {
+        return BodyArt.ORDER[(int) ((ms / BODY_PERIOD) % BodyArt.ORDER.length)];
+    }
+
+    /** The portrait, or null while it is still being painted on the background thread. */
+    private Bitmap body(String name, int size) {
+        if (size != bodySize) { bodyCache.evictAll(); bodySize = size; }
+        Bitmap b = bodyCache.get(name);
+        if (b == null && bodyPending.add(name)) {
+            bodyExec.execute(() -> {
+                Bitmap made = BodyArt.render(name, size);
+                post(() -> { bodyPending.remove(name); if (size == bodySize) bodyCache.put(name, made); invalidate(); });
+            });
+        }
+        return b;
+    }   // reticle centre, fraction of screen width (user's mock-up)
     private float menuFade = 1f;     // 0 while the gear is selected / Settings is open
     // Screensaver: once idle (10 min), everything that doesn't move fades away (stars, sun, rings,
     // frame, text, menu); only the planets, moons and asteroids keep drifting. Any key brings it back.
@@ -313,6 +341,7 @@ final class OrbitMenuView extends View {
         float plutoR = (w - pcx) * 0.97f;                     // Pluto's ring just inside the right edge
         if (still > 0f) solar.drawRings(c, p, pcx, pcy, orbitR(), plutoR, dp, still);
         solar.drawBelt(c, p, pcx, pcy, orbitR(), plutoR, w, h, dp, t);
+        solar.setHighlight(bodyAt(System.currentTimeMillis()), uiAlpha);
         solar.drawPlanets(c, p, pcx, pcy, orbitR(), plutoR, h, dp, t);
         p.setShader(null);
     }
@@ -331,16 +360,20 @@ final class OrbitMenuView extends View {
 
             // highlight bar behind the focused label (fades out to the right)
             float lx = x + ir + 16 * dp;
+            // where this row meets the reticle's ring (the bar and connector stop there)
+            float rcx = w * RETICLE_X, rcy = h * RETICLE_Y, rR = h * RETICLE_R;
+            float lineY = y - ir * 0.95f, dyR = lineY - rcy;
+            float ringX = Math.abs(dyR) < rR ? rcx - (float) Math.sqrt(rR * rR - dyR * dyR) : rcx - rR;
+            float barEnd = Math.min(x + w * 0.30f, ringX);
             if (f) {
                 p.setStyle(Paint.Style.FILL);
-                p.setShader(new LinearGradient(x, 0, x + w * 0.30f, 0, 0x664A6F80, 0x004A6F80, Shader.TileMode.CLAMP));
-                rect.set(x, y - ir * 0.95f, x + w * 0.30f, y + ir * 0.95f);
+                p.setShader(new LinearGradient(x, 0, barEnd, 0, 0x664A6F80, 0x004A6F80, Shader.TileMode.CLAMP));
+                rect.set(x, y - ir * 0.95f, barEnd, y + ir * 0.95f);
                 c.drawRect(rect, p);
                 p.setShader(null);
                 p.setColor(CYAN);
-                // connector: runs from the selected item into the reticle ring
-                float end = w * RETICLE_X - h * 0.255f;
-                c.drawRect(x, y - ir * 0.95f, Math.max(end, x + w * 0.30f), y - ir * 0.95f + 1.2f * dp, p);
+                // connector: runs from the selected item exactly to the reticle's ring
+                c.drawRect(x, lineY, ringX, lineY + 1.2f * dp, p);
             }
 
             // selected: the same glitch as the Settings button, a ~0.5 s burst of red/cyan split copies every 2.5 s
@@ -405,7 +438,30 @@ final class OrbitMenuView extends View {
 
     private void drawReticle(Canvas c, int w, int h, float t) {
         Item it = items.get(focus);
-        float cx = w * RETICLE_X, cy = h * 0.49f, R = h * 0.255f;
+        float cx = w * RETICLE_X, cy = h * RETICLE_Y, R = h * RETICLE_R;
+
+        // portrait behind everything else in the reticle, cross-fading to the next body every 10 s
+        long nowWall = System.currentTimeMillis();
+        int size = (int) (R * 2 * 0.97f);
+        String cur = bodyAt(nowWall), next = bodyAt(nowWall + BODY_PERIOD);
+        long into = nowWall % BODY_PERIOD;
+        body(next, size);                                          // paint the next one ahead of time
+        c.save();
+        bodyClip.reset();
+        bodyClip.addCircle(cx, cy, size / 2f, Path.Direction.CW);
+        c.clipPath(bodyClip);
+        Bitmap bc = body(cur, size);
+        if (into < BODY_FADE) {
+            Bitmap bp = body(bodyAt(nowWall - BODY_PERIOD), size);
+            float k = into / (float) BODY_FADE;
+            if (bp != null) { bodyPaint.setAlpha((int) (255 * BODY_OPACITY * (1 - k))); c.drawBitmap(bp, cx - size / 2f, cy - size / 2f, bodyPaint); }
+            if (bc != null) { bodyPaint.setAlpha((int) (255 * BODY_OPACITY * k)); c.drawBitmap(bc, cx - size / 2f, cy - size / 2f, bodyPaint); }
+        } else if (bc != null) {
+            bodyPaint.setAlpha((int) (255 * BODY_OPACITY));
+            c.drawBitmap(bc, cx - size / 2f, cy - size / 2f, bodyPaint);
+        }
+        c.restore();
+
         float since = (SystemClock.uptimeMillis() - focusChangedAt) / 1000f;
         float pulse = Math.min(1f, since / 0.45f);              // 0 right after a focus change
 
