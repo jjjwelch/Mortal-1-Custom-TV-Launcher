@@ -142,6 +142,19 @@ final class OrbitMenuView extends View {
         return BodyArt.ORDER[(int) ((ms / BODY_PERIOD) % BodyArt.ORDER.length)];
     }
 
+   // reticle centre, fraction of screen width (user's mock-up)
+    private float menuFade = 1f;     // 0 while the gear is selected / Settings is open
+    // Screensaver: once idle (10 min), everything that doesn't move fades away (stars, sun, rings,
+    // frame, text, menu); only the planets, moons and asteroids keep drifting. Any key brings it back.
+    private float still = 1f;
+    private final Paint fadePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+
+    /** Behind a see-through app (Settings): run at idle speed until we're in front again. */
+    void setBackgrounded(boolean b) {
+        backgrounded = b;
+        if (!b) poke();
+        invalidate();
+    }
 
     /** Call on any user input. */
     void poke() {
