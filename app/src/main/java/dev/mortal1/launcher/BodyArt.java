@@ -2,315 +2,433 @@ package dev.mortal1.launcher;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RadialGradient;
 import android.graphics.RectF;
-import android.graphics.Shader;
 
 import java.util.Random;
 
 /**
- * Procedural portraits of the planets and moons for the reticle: each drawn from its real look
- * (Jupiter's bands and Great Red Spot, Saturn's rings, Earth's oceans and clouds, Mars's dark plains
- * and polar cap, Io's volcanoes, Europa's cracks, Pluto's heart...), lit from the left like the
- * planets on the orbits. Nothing is loaded from files.
+ * Portraits of the planets, moons, asteroids and dwarf planets for the reticle, rendered pixel by
+ * pixel as lit globes: every pixel gets a surface normal (real day/night shading), a texture looked
+ * up on the sphere with seamless 3D noise (continents, clouds, turbulent bands, grainy rock),
+ * shaded craters with raised rims and ejecta, and an atmosphere glow at the limb where there is one.
+ * Features follow each body's real look. Nothing is loaded from files. Runs on a background thread.
  */
 final class BodyArt {
-    /** The reticle's cycle: each planet followed by its moons. */
+    /** The reticle's cycle: planets in order, each followed by its moons; the big asteroids after Mars. */
     static final String[] ORDER = {
             "Mercury", "Venus", "Earth", "Moon", "Mars", "Phobos", "Deimos",
+            "Ceres", "Vesta", "Pallas", "Hygiea",
             "Jupiter", "Io", "Europa", "Ganymede", "Callisto",
             "Saturn", "Titan", "Rhea", "Iapetus", "Dione", "Tethys",
             "Uranus", "Titania", "Oberon", "Umbriel", "Ariel", "Miranda",
-            "Neptune", "Triton", "Proteus", "Pluto", "Charon",
+            "Neptune", "Triton", "Proteus", "Pluto", "Charon", "Eris",
     };
 
     private BodyArt() {}
 
-    /** Square ARGB bitmap of the body filling a circle of the given diameter. */
+    // light from the upper left, toward the viewer (x right, y up, z toward viewer)
+    private static final double LX, LY, LZ;
+    static {
+        double x = -0.58, y = 0.32, z = 0.75, n = Math.sqrt(x * x + y * y + z * z);
+        LX = x / n; LY = y / n; LZ = z / n;
+    }
+
     static Bitmap render(String name, int size) {
-        Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(b);
-        float cx = size / 2f, cy = size / 2f, R = size / 2f;
-        Random r = new Random(name.hashCode());
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        Path clip = new Path();
-        RectF o = new RectF();
-
+        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         boolean saturn = name.equals("Saturn");
-        if (saturn) R *= 0.52f;                                   // leave room for the rings
-        boolean lumpy = name.equals("Phobos") || name.equals("Deimos") || name.equals("Proteus");
+        double R = size / 2.0 * (saturn ? 0.44 : 1.0), cx = size / 2.0, cy = size / 2.0;
+        Body b = new Body(name);
+        int[] px = new int[size * size];
+        double[] col = new double[3];
 
-        // body outline (lumpy for the small irregular moons)
-        clip.reset();
-        if (lumpy) {
-            int n = 36;
-            for (int i = 0; i <= n; i++) {
-                double a = i * Math.PI * 2 / n;
-                float rr = R * (0.84f + 0.10f * (float) Math.sin(a * 2 + r.nextFloat() * 0.4f)
-                        + 0.05f * (float) Math.sin(a * 5 + 1.3f) + r.nextFloat() * 0.02f);
-                float x = (float) (cx + Math.cos(a) * rr * (name.equals("Phobos") ? 1.08f : 1f));
-                float y = (float) (cy + Math.sin(a) * rr * (name.equals("Phobos") ? 0.86f : 0.95f));
-                if (i == 0) clip.moveTo(x, y); else clip.lineTo(x, y);
-            }
-            clip.close();
-        } else {
-            clip.addCircle(cx, cy, R, Path.Direction.CW);
-        }
-
-        if (saturn) drawSaturnRings(c, p, cx, cy, R, o, false);
-        c.save();
-        c.clipPath(clip);
-
-        switch (name) {
-            case "Jupiter": {
-                base(c, p, cx, cy, R, 0xFFD9C3A0);
-                int[] bands = {0xFFB98A5C, 0xFFE8D9BE, 0xFFA8714A, 0xFFEADDC4, 0xFFC0905F, 0xFFE2CFAE, 0xFF9C6A44, 0xFFDCC7A4};
-                bandsH(c, p, cx, cy, R, bands, r, 0.9f);
-                swirls(c, p, cx, cy, R, r, 160, 0x30FFFFFF, 0x30804020);
-                p.setColor(0xFFC0563A);                                 // Great Red Spot
-                o.set(cx + R * 0.05f, cy + R * 0.28f, cx + R * 0.48f, cy + R * 0.48f);
-                c.drawOval(o, p);
-                p.setColor(0x66F0D8C0);
-                o.inset(R * 0.07f, R * 0.04f);
-                c.drawOval(o, p);
-                break;
-            }
-            case "Saturn":
-                base(c, p, cx, cy, R, 0xFFE3CD95);
-                bandsH(c, p, cx, cy, R, new int[]{0xFFD9BE80, 0xFFEBDAA9, 0xFFCFAF6E, 0xFFE8D5A0, 0xFFC9A766, 0xFFE0C78E}, r, 0.5f);
-                break;
-            case "Uranus":
-                base(c, p, cx, cy, R, 0xFFA6E3E8);
-                bandsH(c, p, cx, cy, R, new int[]{0xFF9EDDE3, 0xFFB0E8EC, 0xFF98D8DF}, r, 0.15f);
-                break;
-            case "Neptune":
-                base(c, p, cx, cy, R, 0xFF3F64D8);
-                bandsH(c, p, cx, cy, R, new int[]{0xFF3A5CCB, 0xFF4A70E0, 0xFF3456C2, 0xFF4468DA}, r, 0.3f);
-                p.setColor(0xFF1E2F80);                                 // Great Dark Spot
-                o.set(cx - R * 0.35f, cy - R * 0.25f, cx - R * 0.02f, cy - R * 0.05f);
-                c.drawOval(o, p);
-                swirls(c, p, cx, cy, R, r, 12, 0xAAFFFFFF, 0x55FFFFFF);
-                break;
-            case "Venus":
-                base(c, p, cx, cy, R, 0xFFE9D3A3);
-                swirls(c, p, cx, cy, R, r, 140, 0x40FFF6DC, 0x40B08850);
-                break;
-            case "Earth":
-                base(c, p, cx, cy, R, 0xFF1F5FB4);
-                blobs(c, p, cx, cy, R, r, 7, 26, new int[]{0xFF3C7A3A, 0xFF6E8A42, 0xFFB09460, 0xFF2F6B35}, 0.10f, 0.22f);
-                p.setColor(0xF0F4F8FF);                                 // polar caps
-                c.drawCircle(cx, cy - R * 1.02f, R * 0.30f, p);
-                c.drawCircle(cx, cy + R * 1.04f, R * 0.26f, p);
-                swirls(c, p, cx, cy, R, r, 120, 0xA0FFFFFF, 0x70FFFFFF);
-                break;
-            case "Mars":
-                base(c, p, cx, cy, R, 0xFFC1633A);
-                blobs(c, p, cx, cy, R, r, 6, 22, new int[]{0xFF8A3E24, 0xFF9A4A2C, 0xFFD58050}, 0.08f, 0.2f);
-                p.setColor(0xF0F6F0EA);
-                c.drawCircle(cx, cy - R * 1.0f, R * 0.26f, p);
-                break;
-            case "Mercury":
-                base(c, p, cx, cy, R, 0xFF9C9690);
-                craters(c, p, cx, cy, R, r, 90, 0xFF6F6A66, 0xFFC4BFB8);
-                break;
-            case "Moon":
-                base(c, p, cx, cy, R, 0xFFBDBAB4);
-                blobs(c, p, cx, cy, R, r, 5, 14, new int[]{0xFF7E7B78, 0xFF8C8986}, 0.10f, 0.24f);   // maria
-                craters(c, p, cx, cy, R, r, 70, 0xFF8E8A86, 0xFFE2DFDA);
-                break;
-            case "Io":
-                base(c, p, cx, cy, R, 0xFFE8D45A);
-                blobs(c, p, cx, cy, R, r, 6, 10, new int[]{0xFFD98E3A, 0xFFF2E9A0, 0xFFC9A040}, 0.08f, 0.2f);
-                for (int i = 0; i < 40; i++) {                           // volcanic hot spots
-                    p.setColor(r.nextBoolean() ? 0xFF3A2210 : 0xFFB8401E);
-                    c.drawCircle(cx + (r.nextFloat() * 2 - 1) * R, cy + (r.nextFloat() * 2 - 1) * R, R * (0.015f + r.nextFloat() * 0.035f), p);
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                double sx = (x + 0.5 - cx) / R, sy = -(y + 0.5 - cy) / R;
+                double edge = b.outline(Math.atan2(sy, sx));            // 1 for spheres, lumpy for small bodies
+                double rr = Math.sqrt(sx * sx + sy * sy) / edge;
+                if (rr > 1.0) continue;
+                double nx = sx / edge, ny = sy / edge, nz = Math.sqrt(Math.max(0, 1 - rr * rr));
+                b.surface(nx, ny, nz, col);
+                double d = nx * LX + ny * LY + nz * LZ;
+                double lit = 0.05 + 0.95 * smooth(-0.08, 0.35, d) * (0.55 + 0.45 * Math.max(0, d));
+                double r = col[0] * lit, g = col[1] * lit, bl = col[2] * lit;
+                if (b.atmo != null) {
+                    double limb = Math.pow(1 - nz, 2.2) * smooth(-0.25, 0.4, d) * b.atmoStrength;
+                    r += (b.atmo[0] - r) * limb; g += (b.atmo[1] - g) * limb; bl += (b.atmo[2] - bl) * limb;
                 }
-                break;
-            case "Europa":
-                base(c, p, cx, cy, R, 0xFFE9E1D2);
-                cracks(c, p, cx, cy, R, r, 45, 0xB0A0603A);
-                break;
-            case "Ganymede":
-                base(c, p, cx, cy, R, 0xFF9C9284);
-                blobs(c, p, cx, cy, R, r, 6, 16, new int[]{0xFF6E6458, 0xFFC4BBAC}, 0.1f, 0.24f);
-                craters(c, p, cx, cy, R, r, 40, 0xFF5E5850, 0xFFE0D8CC);
-                break;
-            case "Callisto":
-                base(c, p, cx, cy, R, 0xFF5E564C);
-                craters(c, p, cx, cy, R, r, 160, 0xFF3E3832, 0xFFCFC7BC);
-                break;
-            case "Titan":
-                base(c, p, cx, cy, R, 0xFFD9A043);
-                bandsH(c, p, cx, cy, R, new int[]{0xFFD39A40, 0xFFE0AA50, 0xFFC98E38}, r, 0.2f);
-                break;
-            case "Iapetus":                                              // two-tone: dark leading side
-                base(c, p, cx, cy, R, 0xFFD8D2C6);
-                p.setColor(0xFF3C2E22);
-                c.drawCircle(cx - R * 0.55f, cy, R * 0.95f, p);
-                craters(c, p, cx, cy, R, r, 50, 0xFF8E8678, 0xFFF0EAE0);
-                break;
-            case "Triton":
-                base(c, p, cx, cy, R, 0xFFD8C8BE);
-                blobs(c, p, cx, cy, R, r, 5, 18, new int[]{0xFFE8B8A8, 0xFFB09A90, 0xFFF0E4DC}, 0.08f, 0.2f);
-                break;
-            case "Pluto":
-                base(c, p, cx, cy, R, 0xFFC7A88C);
-                blobs(c, p, cx, cy, R, r, 5, 14, new int[]{0xFF6E4A34, 0xFF8A6448}, 0.1f, 0.26f);
-                p.setColor(0xFFF2E8DC);                                 // the "heart" (Tombaugh Regio)
-                heart(c, p, cx + R * 0.12f, cy + R * 0.18f, R * 0.42f);
-                break;
-            case "Charon":
-                base(c, p, cx, cy, R, 0xFFA8A29C);
-                p.setColor(0xFF6A4A3A);                                 // dark red north pole
-                c.drawCircle(cx, cy - R * 0.95f, R * 0.45f, p);
-                craters(c, p, cx, cy, R, r, 40, 0xFF7E7872, 0xFFD0CAC4);
-                break;
-            case "Phobos": case "Deimos": case "Proteus":
-                base(c, p, cx, cy, R, name.equals("Proteus") ? 0xFF6C6864 : 0xFF7A6E64);
-                craters(c, p, cx, cy, R, r, name.equals("Deimos") ? 25 : 60, 0xFF4E4640, 0xFFA89C90);
-                break;
-            default:                                                     // icy moons: Rhea, Dione, Tethys, Uranus's moons
-                int tint = name.equals("Umbriel") ? 0xFF6E6A66 : name.equals("Ariel") ? 0xFFCFCBC6
-                        : name.equals("Miranda") ? 0xFFB8B4AE : name.equals("Oberon") ? 0xFF948A84
-                        : name.equals("Titania") ? 0xFFAAA19A : 0xFFD6D3CE;
-                base(c, p, cx, cy, R, tint);
-                craters(c, p, cx, cy, R, r, 80, darker(tint), 0xFFF4F2EE);
-                if (name.equals("Miranda")) cracks(c, p, cx, cy, R, r, 14, 0x90504A44);
+                double a = Math.min(1.0, (1.0 - rr) * R * edge * 0.9);   // antialiased edge
+                px[y * size + x] = ((int) (255 * a) << 24) | (clamp(r) << 16) | (clamp(g) << 8) | clamp(bl);
+            }
+        }
+        bmp.setPixels(px, 0, size, 0, 0, size, size);
+        if (saturn) saturnRings(bmp, (float) cx, (float) cy, (float) R);
+        return bmp;
+    }
+
+    // ------------------------------------------------------------------ bodies
+
+    private static final class Body {
+        final String name;
+        final long seed;
+        double[] atmo;
+        double atmoStrength;
+        double[] cX = new double[0], cY = cX, cZ = cX, cR = cX, cD = cX;      // craters
+        double l2, l3, l5, p2, p3, p5;                                        // lumpy outline
+
+        Body(String name) {
+            this.name = name;
+            seed = name.hashCode();
+            Random rnd = new Random(seed);
+            switch (name) {
+                case "Earth": atmo = rgb(0x7FB4FF); atmoStrength = 0.75; break;
+                case "Venus": atmo = rgb(0xFFF3D6); atmoStrength = 0.5; break;
+                case "Mars": atmo = rgb(0xF0B090); atmoStrength = 0.25; break;
+                case "Titan": atmo = rgb(0xF2C060); atmoStrength = 0.9; break;
+                case "Jupiter": case "Saturn": atmo = rgb(0xFFF0D8); atmoStrength = 0.25; break;
+                case "Uranus": atmo = rgb(0xD8FAFF); atmoStrength = 0.5; break;
+                case "Neptune": atmo = rgb(0x9FC0FF); atmoStrength = 0.5; break;
+                case "Pluto": atmo = rgb(0xB8D0FF); atmoStrength = 0.12; break;
+                default: break;
+            }
+            int craters = 0;
+            double big = 0.18;
+            switch (name) {
+                case "Mercury": craters = 170; break;
+                case "Moon": craters = 140; break;
+                case "Callisto": craters = 220; big = 0.12; break;
+                case "Ganymede": craters = 70; break;
+                case "Rhea": case "Dione": case "Tethys": case "Oberon": case "Umbriel": case "Titania": craters = 140; break;
+                case "Ariel": case "Miranda": craters = 70; break;
+                case "Iapetus": case "Charon": craters = 90; break;
+                case "Phobos": case "Deimos": case "Proteus": case "Pallas": case "Hygiea": craters = 70; big = 0.3; break;
+                case "Ceres": craters = 110; break;
+                case "Vesta": craters = 90; break;
+                case "Europa": craters = 6; big = 0.05; break;
+                default: break;
+            }
+            if (craters > 0) {
+                cX = new double[craters]; cY = new double[craters]; cZ = new double[craters];
+                cR = new double[craters]; cD = new double[craters];
+                for (int i = 0; i < craters; i++) {
+                    double z = rnd.nextDouble() * 2 - 1, t = rnd.nextDouble() * Math.PI * 2, s = Math.sqrt(1 - z * z);
+                    cX[i] = s * Math.cos(t); cY[i] = z; cZ[i] = s * Math.sin(t);
+                    cR[i] = 0.02 + Math.pow(rnd.nextDouble(), 3.2) * big;            // many small, few large
+                    cD[i] = 0.5 + rnd.nextDouble() * 0.5;
+                }
+                if (name.equals("Vesta")) { setCrater(0, 0.15, -0.85, 0.5, 0.75, 0.6); }    // Rheasilvia basin
+                if (name.equals("Phobos")) { setCrater(0, -0.3, 0.1, 0.95, 0.42, 0.9); }    // Stickney
+            }
+            if (name.equals("Phobos") || name.equals("Deimos") || name.equals("Proteus")
+                    || name.equals("Vesta") || name.equals("Pallas")) {
+                double k = name.equals("Vesta") || name.equals("Pallas") ? 0.5 : 1.0;
+                l2 = (0.06 + rnd.nextDouble() * 0.06) * k; l3 = (0.03 + rnd.nextDouble() * 0.04) * k; l5 = 0.02 * k;
+                p2 = rnd.nextDouble() * 6; p3 = rnd.nextDouble() * 6; p5 = rnd.nextDouble() * 6;
+            }
         }
 
-        // lighting: bright limb toward the sun (left), night side to the right
-        p.setShader(new RadialGradient(cx - R * 0.45f, cy - R * 0.2f, R * 1.7f,
-                new int[]{0x22FFFFFF, 0x00000000, 0xC0000000}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, size, size, p);
-        p.setShader(null);
-        c.restore();
-        if (saturn) drawSaturnRings(c, p, cx, cy, R, o, true);
-        return b;
-    }
+        private void setCrater(int i, double x, double y, double z, double r, double depth) {
+            double n = Math.sqrt(x * x + y * y + z * z);
+            cX[i] = x / n; cY[i] = y / n; cZ[i] = z / n; cR[i] = r; cD[i] = depth;
+        }
 
-    // ------------------------------------------------------------------ painting helpers
+        double outline(double a) {
+            if (l2 == 0) return 1;
+            return 0.9 + l2 * Math.cos(2 * a + p2) + l3 * Math.cos(3 * a + p3) + l5 * Math.cos(5 * a + p5);
+        }
 
-    private static void base(Canvas c, Paint p, float cx, float cy, float R, int col) {
-        p.setShader(null);
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(col);
-        c.drawCircle(cx, cy, R * 1.2f, p);
-    }
+        /** Surface colour (0-1 rgb) at a point on the unit sphere. */
+        void surface(double x, double y, double z, double[] o) {
+            double lat = Math.asin(Math.max(-1, Math.min(1, y)));
+            double lon = Math.atan2(x, z);
+            double s = seed & 0xff;
+            switch (name) {
+                case "Jupiter": {
+                    double turb = fbm(x * 3 + s, y * 3, z * 3, 5) - 0.5;
+                    double band = lat + turb * 0.09 + 0.02 * Math.sin(lon * 6 + y * 20);
+                    double v = Math.sin(band * 13.0) * 0.5 + 0.5, v2 = Math.sin(band * 31 + 1.2) * 0.5 + 0.5;
+                    mix(o, rgb(0xEADBC0), rgb(0xB0784C), v * 0.8);
+                    mixInto(o, rgb(0xC9A07A), v2 * 0.25);
+                    mixInto(o, rgb(0xF4EEE4), smooth(0.55, 0.75, fbm(x * 9, y * 30, z * 9, 3)) * 0.35);
+                    double gx = (lon - 0.35) / 0.32, gy = (lat + 0.38) / 0.12, gr = gx * gx + gy * gy;   // Great Red Spot
+                    if (gr < 1.6) mixInto(o, rgb(0xC0583C), smooth(1.6, 0.6, gr) * 0.85);
+                    if (gr < 0.35) mixInto(o, rgb(0xD88A60), smooth(0.35, 0.0, gr) * 0.4);
+                    grain(o, x, y, z, 0.04);
+                    return;
+                }
+                case "Saturn": {
+                    double band = lat + (fbm(x * 3 + s, y * 3, z * 3, 4) - 0.5) * 0.03;
+                    mix(o, rgb(0xEEDCAE), rgb(0xC8A468), (Math.sin(band * 16) * 0.5 + 0.5) * 0.55);
+                    mixInto(o, rgb(0x8CA0A8), smooth(1.15, 1.35, lat) * 0.6);          // bluish north pole
+                    grain(o, x, y, z, 0.025);
+                    return;
+                }
+                case "Uranus": {
+                    double v = Math.sin((lat + (fbm(x * 2 + s, y * 2, z * 2, 3) - 0.5) * 0.05) * 9) * 0.5 + 0.5;
+                    mix(o, rgb(0xA9E4EA), rgb(0x92D3DB), v * 0.35);
+                    grain(o, x, y, z, 0.015);
+                    return;
+                }
+                case "Neptune": {
+                    double turb = fbm(x * 3 + s, y * 3, z * 3, 4) - 0.5;
+                    mix(o, rgb(0x4A72E2), rgb(0x2E4FBF), (Math.sin((lat + turb * 0.08) * 11) * 0.5 + 0.5) * 0.6);
+                    double dx = (lon + 0.4) / 0.25, dy = (lat + 0.35) / 0.1, dr = dx * dx + dy * dy;   // Great Dark Spot
+                    if (dr < 1.4) mixInto(o, rgb(0x1A2A78), smooth(1.4, 0.5, dr) * 0.8);
+                    mixInto(o, rgb(0xF2F6FF), smooth(0.62, 0.78, fbm(x * 6, y * 25, z * 6, 3)) * 0.8);   // high cirrus
+                    return;
+                }
+                case "Venus": {
+                    double sw = fbm(x * 2.5 + s, y * 4 + fbm(x * 2, y * 2, z * 2, 3) * 2, z * 2.5, 5);
+                    mix(o, rgb(0xF3E2B8), rgb(0xC9A66A), smooth(0.35, 0.7, sw));
+                    return;
+                }
+                case "Earth": {
+                    double land = fbm(x * 1.6 + s, y * 1.6, z * 1.6, 6);
+                    double alt = smooth(0.52, 0.62, land);
+                    double ice = smooth(1.05, 1.2, Math.abs(lat));
+                    double dry = smooth(0.45, 0.6, fbm(x * 3, y * 3 + 7, z * 3, 4)) * smooth(0.55, 0.15, Math.abs(Math.abs(lat) - 0.4));
+                    double[] ocean = mixc(rgb(0x0B3F86), rgb(0x1E6CB8), smooth(0.4, 0.52, land));
+                    double[] ground = mixc(mixc(rgb(0x2F6B2F), rgb(0x5E7F3A), fbm(x * 8, y * 8, z * 8, 3)), rgb(0xC2A26A), dry);
+                    mix(o, ocean, ground, alt);
+                    mixInto(o, rgb(0xF4F7FA), ice);
+                    double cl = smooth(0.5, 0.72, fbm(x * 3 + 11, y * 5 + fbm(x * 4, y * 4, z * 4, 3) * 1.5, z * 3, 6));
+                    mixInto(o, rgb(0xFFFFFF), cl * 0.92);
+                    double hx = LX, hy = LY, hz = LZ + 1, hn = Math.sqrt(hx * hx + hy * hy + hz * hz);   // sun glint
+                    double spec = Math.pow(Math.max(0, (x * hx + y * hy + z * hz) / hn), 60) * (1 - alt) * (1 - cl);
+                    o[0] += spec * 0.6; o[1] += spec * 0.6; o[2] += spec * 0.55;
+                    return;
+                }
+                case "Mars": {
+                    mix(o, rgb(0xC8683C), rgb(0xE0905A), smooth(0.35, 0.65, fbm(x * 6, y * 6, z * 6, 4)));
+                    mixInto(o, rgb(0x6E3420), smooth(0.5, 0.62, fbm(x * 2 + s, y * 2, z * 2, 6)) * 0.75);   // dark albedo
+                    mixInto(o, rgb(0xF7F2EC), smooth(1.18, 1.3, lat + (fbm(x * 8, y * 8, z * 8, 2) - 0.5) * 0.15));
+                    mixInto(o, rgb(0xF0E8E0), smooth(1.25, 1.38, -lat) * 0.8);
+                    grain(o, x, y, z, 0.05);
+                    return;
+                }
+                case "Mercury": rock(o, x, y, z, rgb(0x8E8882), rgb(0xB8B2AA), 0.10); craters(o, x, y, z, 0.35); return;
+                case "Moon": {
+                    rock(o, x, y, z, rgb(0xA9A6A0), rgb(0xCFCCC6), 0.08);
+                    mixInto(o, rgb(0x5E5C5A), smooth(0.52, 0.6, fbm(x * 1.4 + s, y * 1.4, z * 1.4, 5)) * 0.75);   // maria
+                    craters(o, x, y, z, 0.35);
+                    return;
+                }
+                case "Io": {
+                    mix(o, rgb(0xE8D45C), rgb(0xD38A3C), smooth(0.4, 0.7, fbm(x * 3 + s, y * 3, z * 3, 5)));
+                    mixInto(o, rgb(0xF4EEC0), smooth(0.6, 0.75, fbm(x * 5, y * 5 + 3, z * 5, 4)) * 0.7);
+                    double v = fbm(x * 14, y * 14, z * 14, 2);                                    // volcanoes
+                    mixInto(o, rgb(0xB83A1A), smooth(0.68, 0.74, v) * smooth(0.8, 0.74, v) * 0.8);
+                    mixInto(o, rgb(0x2A1608), smooth(0.74, 0.8, v));
+                    return;
+                }
+                case "Europa": {
+                    mix(o, rgb(0xEFE6D6), rgb(0xC9B79C), smooth(0.45, 0.7, fbm(x * 3 + s, y * 3, z * 3, 5)));
+                    double r1 = ridge(fbm(x * 4 + 5, y * 4, z * 4, 4)), r2 = ridge(fbm(x * 6, y * 6 + 9, z * 6, 4));
+                    mixInto(o, rgb(0x8A4E2C), Math.max(smooth(0.93, 0.985, r1), smooth(0.95, 0.99, r2)) * 0.8);   // lineae
+                    craters(o, x, y, z, 0.2);
+                    return;
+                }
+                case "Ganymede": {
+                    rock(o, x, y, z, rgb(0x6E655A), rgb(0xBDB3A4), 0.12);
+                    mixInto(o, rgb(0x4E463E), smooth(0.5, 0.58, fbm(x * 2 + s, y * 2, z * 2, 5)) * 0.7);
+                    mixInto(o, rgb(0xD8D0C2), smooth(0.9, 0.97, ridge(fbm(x * 9, y * 9, z * 9, 3))) * 0.4);   // grooves
+                    craters(o, x, y, z, 0.3);
+                    return;
+                }
+                case "Callisto": rock(o, x, y, z, rgb(0x433B33), rgb(0x6A6056), 0.10); craters(o, x, y, z, 0.6); return;
+                case "Titan": {
+                    double v = Math.sin((lat + (fbm(x * 2 + s, y * 2, z * 2, 3) - 0.5) * 0.1) * 6) * 0.5 + 0.5;
+                    mix(o, rgb(0xD9A24A), rgb(0xC98A35), v * 0.4);
+                    mixInto(o, rgb(0x9C6A2A), smooth(0.5, 0.65, fbm(x * 2.5, y * 2.5, z * 2.5, 4)) * 0.25);   // dunes through haze
+                    return;
+                }
+                case "Iapetus": {
+                    rock(o, x, y, z, rgb(0xCFC8BA), rgb(0xEDE7DC), 0.08);
+                    double dark = smooth(-0.1, 0.35, -Math.sin(lon) + (fbm(x * 3 + s, y * 3, z * 3, 4) - 0.5) * 0.6);
+                    mixInto(o, rgb(0x3A2C20), dark * 0.95);                                         // Cassini Regio
+                    craters(o, x, y, z, 0.3);
+                    return;
+                }
+                case "Triton": {
+                    rock(o, x, y, z, rgb(0xC9B7AC), rgb(0xE7D9D0), 0.10);
+                    mixInto(o, rgb(0xF0C4B0), smooth(-0.1, -0.5, lat) * 0.7);                       // pinkish south cap
+                    mixInto(o, rgb(0x8A7A70), smooth(0.6, 0.7, fbm(x * 7 + s, y * 7, z * 7, 3)) * 0.4);   // cantaloupe terrain
+                    return;
+                }
+                case "Pluto": {
+                    rock(o, x, y, z, rgb(0xB89878), rgb(0xD8C0A4), 0.10);
+                    mixInto(o, rgb(0x4E2E1E), smooth(-0.05, -0.35, lat + (fbm(x * 3 + s, y * 3, z * 3, 4) - 0.5) * 0.4) * 0.8);
+                    double hx = (lon - 0.25) / 0.55, hy = (lat - 0.15 - Math.abs(hx) * 0.35) / 0.42;   // the heart (point down)
+                    mixInto(o, rgb(0xF4EBDF), smooth(1.15, 0.8, hx * hx + hy * hy + (fbm(x * 6, y * 6, z * 6, 3) - 0.5) * 0.4));
+                    return;
+                }
+                case "Charon": {
+                    rock(o, x, y, z, rgb(0x9E9892), rgb(0xBDB7B0), 0.10);
+                    mixInto(o, rgb(0x6A4232), smooth(0.9, 1.25, lat + (fbm(x * 4 + s, y * 4, z * 4, 3) - 0.5) * 0.3) * 0.85);   // Mordor Macula
+                    craters(o, x, y, z, 0.3);
+                    return;
+                }
+                case "Ceres": {
+                    rock(o, x, y, z, rgb(0x6A6660), rgb(0x8C8882), 0.10);
+                    craters(o, x, y, z, 0.35);
+                    double bx = (lon - 0.2) / 0.06, by = (lat - 0.35) / 0.05;                     // Occator's bright spots
+                    mixInto(o, rgb(0xF4F2EE), smooth(1.0, 0.2, bx * bx + by * by));
+                    double bx2 = (lon - 0.3) / 0.03, by2 = (lat - 0.37) / 0.025;
+                    mixInto(o, rgb(0xFFFFFF), smooth(1.0, 0.2, bx2 * bx2 + by2 * by2) * 0.8);
+                    return;
+                }
+                case "Vesta": rock(o, x, y, z, rgb(0x7E7064), rgb(0xA8988A), 0.14); craters(o, x, y, z, 0.4); return;
+                case "Pallas": rock(o, x, y, z, rgb(0x6E6C6A), rgb(0x92908C), 0.10); craters(o, x, y, z, 0.35); return;
+                case "Hygiea": rock(o, x, y, z, rgb(0x46423E), rgb(0x5E5A55), 0.10); craters(o, x, y, z, 0.35); return;
+                case "Eris": {
+                    rock(o, x, y, z, rgb(0xD8D6D2), rgb(0xF4F3F0), 0.06);
+                    mixInto(o, rgb(0xB8B4AE), smooth(0.6, 0.7, fbm(x * 4 + s, y * 4, z * 4, 4)) * 0.3);
+                    return;
+                }
+                case "Phobos": case "Deimos": case "Proteus": {
+                    boolean pr = name.equals("Proteus");
+                    rock(o, x, y, z, pr ? rgb(0x5E5A56) : rgb(0x6A5E54), pr ? rgb(0x7E7A76) : rgb(0x8E8276), 0.14);
+                    craters(o, x, y, z, 0.45);
+                    if (name.equals("Phobos"))                                                      // grooves
+                        mixInto(o, rgb(0x4A4038), smooth(0.92, 0.98, ridge(Math.sin(y * 22 + x * 6) * 0.5 + 0.5)) * 0.35);
+                    return;
+                }
+                default: {                                                                       // icy moons
+                    int base = name.equals("Umbriel") ? 0x5E5A56 : name.equals("Ariel") ? 0xC7C3BE
+                            : name.equals("Miranda") ? 0xAEAAA4 : name.equals("Oberon") ? 0x8A807A
+                            : name.equals("Titania") ? 0x9E958E : name.equals("Tethys") ? 0xDAD8D4
+                            : name.equals("Dione") ? 0xCFCCC6 : 0xC6C3BD;
+                    double[] b = rgb(base);
+                    rock(o, x, y, z, scalec(b, 0.82), scalec(b, 1.08), 0.08);
+                    if (name.equals("Dione") || name.equals("Rhea"))                               // wispy bright fractures
+                        mixInto(o, rgb(0xF4F2EE), smooth(0.9, 0.97, ridge(fbm(x * 5 + s, y * 5, z * 5, 3))) * 0.6);
+                    if (name.equals("Miranda"))                                                     // patchwork coronae
+                        mixInto(o, rgb(0x6E6A64), smooth(0.92, 0.97, ridge(fbm(x * 3 + s, y * 3, z * 3, 3))) * 0.6);
+                    craters(o, x, y, z, 0.35);
+                }
+            }
+        }
 
-    /** Horizontal bands of varying width with slightly wavy edges. */
-    private static void bandsH(Canvas c, Paint p, float cx, float cy, float R, int[] cols, Random r, float contrast) {
-        float y = cy - R;
-        int i = 0;
-        while (y < cy + R) {
-            float hgt = R * (0.06f + r.nextFloat() * 0.16f);
-            int col = cols[i++ % cols.length];
-            p.setColor(Color.argb((int) (255 * contrast), Color.red(col), Color.green(col), Color.blue(col)));
-            c.drawRect(cx - R, y, cx + R, y + hgt, p);
-            y += hgt;
+        /** Rocky base: two tones mixed by multi-scale noise, plus fine grain. */
+        void rock(double[] o, double x, double y, double z, double[] dark, double[] light, double grain) {
+            double s = seed & 0xff;
+            mix(o, dark, light, smooth(0.3, 0.7, fbm(x * 2.5 + s, y * 2.5, z * 2.5, 5)));
+            mixInto(o, dark, smooth(0.55, 0.7, fbm(x * 7 + 3, y * 7, z * 7, 3)) * 0.3);
+            grain(o, x, y, z, grain);
+        }
+
+        void grain(double[] o, double x, double y, double z, double k) {
+            double n = (fbm(x * 40, y * 40, z * 40, 2) - 0.5) * 2 * k;
+            o[0] += n; o[1] += n; o[2] += n;
+        }
+
+        /** Bowl darkened on the sunward wall, bright opposite wall and raised rim, faint ejecta. */
+        void craters(double[] o, double x, double y, double z, double strength) {
+            double shade = 0, ln = Math.sqrt(LX * LX + LY * LY);
+            for (int i = 0; i < cX.length; i++) {
+                double dot = x * cX[i] + y * cY[i] + z * cZ[i];
+                if (dot < 0.5) continue;
+                double d = Math.sqrt(Math.max(0, 2 * (1 - dot))) / cR[i];
+                if (d > 1.6) continue;
+                double ux = x - cX[i] * dot, uy = y - cY[i] * dot;
+                double un = Math.sqrt(ux * ux + uy * uy) + 1e-9;
+                double toward = (ux * LX + uy * LY) / un / ln;
+                if (d < 1.0) shade += (-toward * 0.55 * Math.sin(d * Math.PI * 0.95) - 0.12) * cD[i];
+                else if (d < 1.25) shade += (0.18 + toward * 0.12) * smooth(1.25, 1.0, d) * cD[i];
+                else shade += 0.05 * smooth(1.6, 1.25, d) * cD[i];
+            }
+            shade *= strength * 1.9;                                                     // make relief read at TV size
+            o[0] *= 1 + shade; o[1] *= 1 + shade; o[2] *= 1 + shade;
         }
     }
 
-    /** Thin curved cloud streaks. */
-    private static void swirls(Canvas c, Paint p, float cx, float cy, float R, Random r, int n, int light, int dark) {
+    /** Saturn's rings (C, B, Cassini division, A) as fine ringlets; the back half hides behind the globe. */
+    private static void saturnRings(Bitmap bmp, float cx, float cy, float R) {
+        Canvas c = new Canvas(bmp);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeWidth(R * 0.022f);
         RectF o = new RectF();
-        for (int i = 0; i < n; i++) {
-            p.setColor(r.nextBoolean() ? light : dark);
-            p.setStrokeWidth(R * (0.008f + r.nextFloat() * 0.03f));
-            float x = cx + (r.nextFloat() * 2 - 1) * R, y = cy + (r.nextFloat() * 2 - 1) * R;
-            float len = R * (0.08f + r.nextFloat() * 0.35f);
-            o.set(x - len, y - len * 0.22f, x + len, y + len * 0.22f);
-            c.drawArc(o, r.nextFloat() * 360, 40 + r.nextFloat() * 110, false, p);
-        }
-        p.setStyle(Paint.Style.FILL);
-    }
-
-    /** Irregular patches (continents, maria, plains): clusters of overlapping circles. */
-    private static void blobs(Canvas c, Paint p, float cx, float cy, float R, Random r, int clusters, int per,
-                              int[] cols, float minS, float maxS) {
-        p.setStyle(Paint.Style.FILL);
-        for (int k = 0; k < clusters; k++) {
-            float ax = cx + (r.nextFloat() * 1.7f - 0.85f) * R, ay = cy + (r.nextFloat() * 1.5f - 0.75f) * R;
-            int col = cols[r.nextInt(cols.length)];
-            p.setColor(col);
-            for (int i = 0; i < per; i++) {
-                float s = R * (minS + r.nextFloat() * (maxS - minS));
-                c.drawCircle(ax + (r.nextFloat() - 0.5f) * R * 0.6f, ay + (r.nextFloat() - 0.5f) * R * 0.45f, s * 0.6f, p);
-            }
-        }
-    }
-
-    /** Craters: dark floor with a bright rim on the sunward side. */
-    private static void craters(Canvas c, Paint p, float cx, float cy, float R, Random r, int n, int dark, int rim) {
-        for (int i = 0; i < n; i++) {
-            float x = cx + (r.nextFloat() * 2 - 1) * R, y = cy + (r.nextFloat() * 2 - 1) * R;
-            float s = R * (float) (0.012 + Math.pow(r.nextFloat(), 3) * 0.12);
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(Color.argb(150, Color.red(dark), Color.green(dark), Color.blue(dark)));
-            c.drawCircle(x, y, s, p);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(Math.max(1f, s * 0.22f));
-            p.setColor(Color.argb(130, Color.red(rim), Color.green(rim), Color.blue(rim)));
-            c.drawArc(new RectF(x - s, y - s, x + s, y + s), 110, 160, false, p);
-        }
-        p.setStyle(Paint.Style.FILL);
-    }
-
-    /** Long thin fractures (Europa's lineae). */
-    private static void cracks(Canvas c, Paint p, float cx, float cy, float R, Random r, int n, int col) {
-        p.setStyle(Paint.Style.STROKE);
-        p.setColor(col);
-        Path path = new Path();
-        for (int i = 0; i < n; i++) {
-            p.setStrokeWidth(R * (0.004f + r.nextFloat() * 0.012f));
-            float x = cx + (r.nextFloat() * 2 - 1) * R, y = cy + (r.nextFloat() * 2 - 1) * R;
-            double a = r.nextDouble() * Math.PI;
-            path.reset();
-            path.moveTo(x, y);
-            for (int s = 0; s < 6; s++) {
-                a += (r.nextDouble() - 0.5) * 0.5;
-                x += Math.cos(a) * R * 0.15f; y += Math.sin(a) * R * 0.15f;
-                path.lineTo(x, y);
-            }
-            c.drawPath(path, p);
-        }
-        p.setStyle(Paint.Style.FILL);
-    }
-
-    private static void heart(Canvas c, Paint p, float x, float y, float s) {
-        Path h = new Path();
-        h.moveTo(x, y + s * 0.55f);
-        h.cubicTo(x - s * 1.1f, y - s * 0.1f, x - s * 0.55f, y - s * 0.85f, x, y - s * 0.35f);
-        h.cubicTo(x + s * 0.55f, y - s * 0.85f, x + s * 1.1f, y - s * 0.1f, x, y + s * 0.55f);
-        h.close();
-        c.drawPath(h, p);
-    }
-
-    /** Saturn's ring system (C, B, Cassini division, A), tilted; back or front half. */
-    private static void drawSaturnRings(Canvas c, Paint p, float cx, float cy, float R, RectF o, boolean front) {
-        p.setShader(null);
-        p.setStyle(Paint.Style.STROKE);
-        float[][] rings = {{1.28f, 0.12f}, {1.50f, 0.30f}, {1.83f, 0.20f}};
-        int[] cols = {0x557A6A52, 0xC0D8C49A, 0xA0C8B288};
+        float[][] rings = {{1.24f, 1.52f}, {1.53f, 1.95f}, {2.03f, 2.27f}};
+        int[] cols = {0x507A6A52, 0xD8DCC79C, 0xB8CBB58A};
+        Path globe = new Path();
+        globe.addCircle(cx, cy, R, Path.Direction.CW);
         c.save();
         c.rotate(-16, cx, cy);
-        for (int k = 0; k < rings.length; k++) {
-            float[] rg = rings[k];
-            float rr = R * rg[0];
-            p.setStrokeWidth(R * rg[1]);
-            p.setColor(cols[k]);
-            o.set(cx - rr, cy - rr * 0.28f, cx + rr, cy + rr * 0.28f);
-            c.drawArc(o, front ? 0 : 180, 180, false, p);
+        for (int pass = 0; pass < 2; pass++) {
+            if (pass == 0) { c.save(); c.clipOutPath(globe); }
+            for (int k = 0; k < rings.length; k++) {
+                for (float f = rings[k][0]; f < rings[k][1]; f += 0.02f) {
+                    float rr = R * f;
+                    double v = Math.sin(f * 140) * 0.5 + 0.5;                                     // ringlets
+                    int a = (int) (((cols[k] >>> 24) & 0xff) * (0.75 + 0.25 * v));
+                    p.setColor((a << 24) | (cols[k] & 0xFFFFFF));
+                    o.set(cx - rr, cy - rr * 0.26f, cx + rr, cy + rr * 0.26f);
+                    c.drawArc(o, pass == 0 ? 180 : 0, 180, false, p);
+                }
+            }
+            if (pass == 0) c.restore();
         }
         c.restore();
-        p.setStyle(Paint.Style.FILL);
     }
 
-    private static int darker(int c) {
-        return Color.rgb(Color.red(c) * 6 / 10, Color.green(c) * 6 / 10, Color.blue(c) * 6 / 10);
+    // ------------------------------------------------------------------ maths
+
+    private static double smooth(double e0, double e1, double v) {
+        double t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0)));
+        return t * t * (3 - 2 * t);
     }
+
+    private static double ridge(double n) { return 1 - Math.abs(2 * n - 1); }
+
+    private static int clamp(double v) { return (int) Math.max(0, Math.min(255, v * 255)); }
+
+    private static double[] rgb(int c) {
+        return new double[]{((c >> 16) & 255) / 255.0, ((c >> 8) & 255) / 255.0, (c & 255) / 255.0};
+    }
+
+    private static double[] scalec(double[] c, double k) { return new double[]{c[0] * k, c[1] * k, c[2] * k}; }
+
+    private static double[] mixc(double[] a, double[] b, double t) {
+        return new double[]{a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t};
+    }
+
+    private static void mix(double[] o, double[] a, double[] b, double t) {
+        o[0] = a[0] + (b[0] - a[0]) * t; o[1] = a[1] + (b[1] - a[1]) * t; o[2] = a[2] + (b[2] - a[2]) * t;
+    }
+
+    private static void mixInto(double[] o, double[] b, double t) {
+        o[0] += (b[0] - o[0]) * t; o[1] += (b[1] - o[1]) * t; o[2] += (b[2] - o[2]) * t;
+    }
+
+    // seamless 3D value noise, sampled on the sphere (no seams, no pole pinching)
+    private static double hash(int x, int y, int z) {
+        int h = x * 374761393 + y * 668265263 + z * 1274126177;
+        h = (h ^ (h >>> 13)) * 1274126177;
+        return ((h ^ (h >>> 16)) & 0x7fffffff) / (double) 0x7fffffff;
+    }
+
+    private static double noise(double x, double y, double z) {
+        int xi = (int) Math.floor(x), yi = (int) Math.floor(y), zi = (int) Math.floor(z);
+        double xf = x - xi, yf = y - yi, zf = z - zi;
+        double u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+        double a = lerp(hash(xi, yi, zi), hash(xi + 1, yi, zi), u);
+        double b = lerp(hash(xi, yi + 1, zi), hash(xi + 1, yi + 1, zi), u);
+        double c = lerp(hash(xi, yi, zi + 1), hash(xi + 1, yi, zi + 1), u);
+        double d = lerp(hash(xi, yi + 1, zi + 1), hash(xi + 1, yi + 1, zi + 1), u);
+        return lerp(lerp(a, b, v), lerp(c, d, v), w);
+    }
+
+    private static double fbm(double x, double y, double z, int oct) {
+        double s = 0, amp = 0.5, tot = 0;
+        for (int i = 0; i < oct; i++) {
+            s += noise(x, y, z) * amp;
+            tot += amp;
+            x *= 2.03; y *= 2.03; z *= 2.03; amp *= 0.5;
+        }
+        return s / tot;
+    }
+
+    private static double lerp(double a, double b, double t) { return a + (b - a) * t; }
 }

@@ -55,8 +55,11 @@ final class OrbitMenuView extends View {
 
     private boolean backgrounded;
     private float uiAlpha = 1f;
-    private static final float RETICLE_X = 0.504f;
-    private static final float RETICLE_Y = 0.49f, RETICLE_R = 0.255f;   // centre y and radius, fractions of height
+    // Reticle: 75% of its earlier size (0.255 h), with its left edge kept where it was (0.504 w - 0.255 h)
+    // so it stays joined to the menu's connector line.
+    private static final float RETICLE_Y = 0.49f, RETICLE_R = 0.255f * 0.75f;   // fractions of height
+    private static float reticleX(int w, int h) { return w * 0.504f - h * 0.255f + h * RETICLE_R; }
+    private static final int RETICLE_TEXT = 0xFF5FD6EE;   // the colour the inner rotating arcs used to be
 
     // Reticle portrait: a planet or moon behind the sector name, changing every 10 s (cross-fade).
     private static final long BODY_PERIOD = 10_000, BODY_FADE = 900;
@@ -189,10 +192,19 @@ final class OrbitMenuView extends View {
         Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
         Random r = new Random(77);
         int n = (int) (w * h / 2600f);                  // ~800 stars at 1080p
+        // no fixed star may sit on an orbit line (it would look like a planet stuck on the ring)
+        float[] rings = SolarSystem.ringRadii(orbitR(), (w - pcx) * 0.97f);
+        float clear = 3f * dp;
         for (int i = 0; i < n; i++) {
             float b = r.nextFloat();
+            float x = r.nextFloat() * w, y = r.nextFloat() * h;
+            boolean big = r.nextFloat() >= 0.92f;
+            float d = (float) Math.hypot(x - pcx, y - pcy);
+            boolean onRing = false;
+            for (float rr : rings) if (Math.abs(d - rr) < clear) { onRing = true; break; }
+            if (onRing) continue;
             q.setColor(Color.argb(60 + (int) (b * b * 195), 225, 235, 255));
-            c.drawCircle(r.nextFloat() * w, r.nextFloat() * h, r.nextFloat() < 0.92f ? 0.6f * dp : 1.1f * dp, q);
+            c.drawCircle(x, y, big ? 0.85f * dp : 0.6f * dp, q);
         }
     }
 
@@ -325,7 +337,7 @@ final class OrbitMenuView extends View {
             if (x < 0) x += 1f;
             float tw = 0.5f + 0.5f * (float) Math.sin(t * (0.7f + starZ[i]) + starPhase[i]);
             p.setColor(Color.argb((int) (220 * starZ[i] * tw * still), 230, 240, 255));
-            c.drawCircle(x * w, starY[i] * h, (0.5f + starZ[i]) * dp * 0.7f, p);
+            c.drawCircle(x * w, starY[i] * h, (0.5f + starZ[i]) * dp * 0.55f, p);
         }
     }
 
@@ -361,7 +373,7 @@ final class OrbitMenuView extends View {
             // highlight bar behind the focused label (fades out to the right)
             float lx = x + ir + 16 * dp;
             // where this row meets the reticle's ring (the bar and connector stop there)
-            float rcx = w * RETICLE_X, rcy = h * RETICLE_Y, rR = h * RETICLE_R;
+            float rcx = reticleX(w, h), rcy = h * RETICLE_Y, rR = h * RETICLE_R;
             float lineY = y - ir * 0.95f, dyR = lineY - rcy;
             float ringX = Math.abs(dyR) < rR ? rcx - (float) Math.sqrt(rR * rR - dyR * dyR) : rcx - rR;
             float barEnd = Math.min(x + w * 0.30f, ringX);
@@ -438,7 +450,7 @@ final class OrbitMenuView extends View {
 
     private void drawReticle(Canvas c, int w, int h, float t) {
         Item it = items.get(focus);
-        float cx = w * RETICLE_X, cy = h * RETICLE_Y, R = h * RETICLE_R;
+        float cx = reticleX(w, h), cy = h * RETICLE_Y, R = h * RETICLE_R;
 
         // portrait behind everything else in the reticle, cross-fading to the next body every 10 s
         long nowWall = System.currentTimeMillis();
@@ -493,21 +505,6 @@ final class OrbitMenuView extends View {
                     (float) (cx + Math.cos(a) * r1), (float) (cy + Math.sin(a) * r1), p);
         }
 
-        // dotted inner ring with two bright travelling arcs
-        float ri = R * 0.70f;
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(0x99CFEFFF);
-        for (int k = 0; k < 48; k++) {
-            double a = Math.toRadians(k * 7.5 + t * 4);
-            c.drawCircle((float) (cx + Math.cos(a) * ri), (float) (cy + Math.sin(a) * ri), 1.3f * dp, p);
-        }
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(3 * dp);
-        p.setColor(0xFF5FD6EE);
-        rect.set(cx - ri, cy - ri, cx + ri, cy + ri);
-        c.drawArc(rect, -110 - t * 25, 55, false, p);
-        c.drawArc(rect, 70 - t * 25, 55, false, p);
-
         // scan ring that expands after each focus change
         if (pulse < 1f) {
             p.setStrokeWidth(2 * dp);
@@ -520,17 +517,17 @@ final class OrbitMenuView extends View {
         text.setLetterSpacing(0.45f);
         String name = it.name.toUpperCase(Locale.US);
         String[] lines = name.contains(" ") ? name.split(" ", 2) : new String[]{name};
+        // not confined to the ring: full size, centred on it
         float ts = h * (lines.length == 1 ? 0.058f : 0.050f);
         text.setTextSize(ts);
-        while (text.measureText(longest(lines)) > ri * 1.7f && ts > h * 0.02f) { ts -= 1; text.setTextSize(ts); }
-        text.setColor(Color.argb((int) (255 * (0.4f + 0.6f * pulse)), 210, 240, 250));
+        text.setColor(Color.argb((int) (255 * (0.4f + 0.6f * pulse)), Color.red(RETICLE_TEXT), Color.green(RETICLE_TEXT), Color.blue(RETICLE_TEXT)));
         float y0 = cy - (lines.length - 1) * ts * 0.65f + ts * 0.35f;
         for (int i = 0; i < lines.length; i++) {
             float ly = y0 + i * ts * 1.3f;
             if (pulse < 0.6f) {
                 text.setColor(0x99FF2E55); c.drawText(lines[i], cx - (1 - pulse) * 8 * dp, ly, text);
                 text.setColor(0x992EF2FF); c.drawText(lines[i], cx + (1 - pulse) * 8 * dp, ly, text);
-                text.setColor(0xFFD2F0FA);
+                text.setColor(RETICLE_TEXT);
             }
             c.drawText(lines[i], cx, ly, text);
         }

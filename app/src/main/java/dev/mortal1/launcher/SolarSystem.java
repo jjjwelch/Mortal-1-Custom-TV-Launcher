@@ -90,27 +90,77 @@ final class SolarSystem {
         return (float) (rMercury * Math.pow(au / a0, k));
     }
 
-    // ---------------------------------------------------------------- asteroid belt
+    // ---------------------------------------------------------------- belts
     //
-    // Main belt between Mars and Jupiter, 2.1-3.3 AU, densest around 2.7 AU, with the Kirkwood gaps
-    // (empty lanes cleared by Jupiter's resonances at 2.50, 2.82 and 2.95 AU). Each rock has its own
-    // eccentric orbit and speed (inner rocks faster, Kepler-style, compressed like the planets).
-    // Sizes follow a power law: thousands of specks, a few hundred pebbles, a handful of big ones,
-    // plus Ceres, Vesta and Pallas. Only rocks currently on screen are drawn, batched by size.
-    private static final int ROCKS = 1600;
-    private float[] rockA, rockE, rockW, rockTheta, rockSpeed;
-    private int[] rockBucket;
-    private static final int[] BUCKET_COL = {0x8C8C8478, 0xB09A9184, 0xD0B3A694, 0xF0CDBFAA};
-    private static final float[] BUCKET_SIZE = {1.0f, 1.5f, 2.2f, 3.0f};    // dp, point diameter
-    private float[][] pts;
-    private int[] ptsN;
+    // Main asteroid belt between Mars and Jupiter, 2.1-3.3 AU, densest around 2.7 AU, with the
+    // Kirkwood gaps (lanes cleared by Jupiter's resonances at 2.50, 2.82 and 2.95 AU), plus Ceres,
+    // Vesta, Pallas and Hygiea on their real orbits. Kuiper belt past Neptune: plutinos at 39.4 AU
+    // (locked to Neptune like Pluto), the "classical" belt around 42-48 AU and a thin scattered tail;
+    // icy, dim and slow. Each rock has its own eccentric orbit and Kepler-style speed (compressed like
+    // the planets). Only rocks currently on screen are drawn, batched by size.
+    private final class Belt {
+        final float[] a, e, w, theta, speed;
+        final int[] bucket;
+        final String[] names;                                  // named members (first entries), or null
+        final int[] cols; final float[] sizes;
+        final float[][] pts; final int[] ptsN;
 
-    private void buildBelt() {
-        Random r = new Random(4);
-        rockA = new float[ROCKS]; rockE = new float[ROCKS]; rockW = new float[ROCKS];
-        rockTheta = new float[ROCKS]; rockSpeed = new float[ROCKS]; rockBucket = new int[ROCKS];
+        Belt(int n, long seed, java.util.function.Function<Random, float[]> orbit, float[][] named, String[] names,
+             int[] cols, float[] sizes, float speed0, float a0, float[] bucketOdds) {
+            Random r = new Random(seed);
+            a = new float[n]; e = new float[n]; w = new float[n]; theta = new float[n]; speed = new float[n]; bucket = new int[n];
+            this.names = names; this.cols = cols; this.sizes = sizes;
+            for (int i = 0; i < n; i++) {
+                float[] ae = orbit.apply(r);
+                a[i] = ae[0]; e[i] = ae[1];
+                w[i] = (float) (r.nextFloat() * Math.PI * 2);
+                theta[i] = (float) (r.nextFloat() * Math.PI * 2);
+                float s = r.nextFloat();
+                int b = 0;
+                while (b < bucketOdds.length && s >= bucketOdds[b]) b++;
+                bucket[i] = b;
+            }
+            for (int i = 0; named != null && i < named.length; i++) {
+                a[i] = named[i][0]; e[i] = named[i][1]; bucket[i] = cols.length - 1;
+            }
+            for (int i = 0; i < n; i++) speed[i] = (float) (speed0 * Math.pow(a0 / a[i], 0.525));   // rad/s
+            pts = new float[cols.length][n * 2];
+            ptsN = new int[cols.length];
+        }
+
+        void draw(Canvas c, Paint p, float cx, float cy, float rMercury, float rPluto, int wd, int h, float dp, float t) {
+            for (int b = 0; b < cols.length; b++) ptsN[b] = 0;
+            for (int i = 0; i < a.length; i++) {
+                double th = theta[i] + speed[i] * t;
+                double cos = Math.cos(th);
+                if (cos <= 0) continue;                        // far side of the sun: off screen
+                // true distance on an ellipse, mapped to screen with the rings' compressed scale
+                double au = a[i] * (1 - e[i] * e[i]) / (1 + e[i] * Math.cos(th - w[i]));
+                float R = radiusAt(au, rMercury, rPluto);
+                float x = (float) (cx + cos * R), y = (float) (cy + Math.sin(th) * R);
+                if (x < -4 || x > wd + 4 || y < -4 || y > h + 4) continue;
+                int b = bucket[i];
+                pts[b][ptsN[b]++] = x;
+                pts[b][ptsN[b]++] = y;
+                if (names != null && i < names.length && names[i].equals(highlight)) mark(x, y, sizes[b] * dp * 0.5f);
+            }
+            p.setShader(null);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            for (int b = 0; b < cols.length; b++) {
+                if (ptsN[b] == 0) continue;
+                p.setColor(cols[b]);
+                p.setStrokeWidth(sizes[b] * dp);
+                c.drawPoints(pts[b], 0, ptsN[b], p);
+            }
+        }
+    }
+
+    private Belt asteroids, kuiper;
+
+    private void buildBelts() {
         float[] gaps = {2.50f, 2.82f, 2.95f};
-        for (int i = 0; i < ROCKS; i++) {
+        asteroids = new Belt(1600, 4, r -> {
             float a;
             outer:
             while (true) {
@@ -119,49 +169,35 @@ final class SolarSystem {
                 for (float g : gaps) if (Math.abs(a - g) < 0.022f) continue outer;
                 break;
             }
-            rockA[i] = a;
-            rockE[i] = r.nextFloat() * 0.12f;
-            rockW[i] = (float) (r.nextFloat() * Math.PI * 2);
-            rockTheta[i] = (float) (r.nextFloat() * Math.PI * 2);
-            rockSpeed[i] = (float) (0.018 * Math.pow(2.7 / a, 0.525));   // rad/s
-            float s = r.nextFloat();
-            rockBucket[i] = s < 0.70f ? 0 : s < 0.92f ? 1 : s < 0.99f ? 2 : 3;
-        }
-        // the big three, slightly larger and brighter: Ceres 2.77 AU, Vesta 2.36, Pallas 2.77
-        float[][] big = {{2.77f, 0.08f}, {2.36f, 0.09f}, {2.77f, 0.23f}};
-        for (int i = 0; i < big.length; i++) {
-            rockA[i] = big[i][0]; rockE[i] = big[i][1]; rockBucket[i] = 3;
-            rockSpeed[i] = (float) (0.018 * Math.pow(2.7 / rockA[i], 0.525));
-        }
-        pts = new float[4][ROCKS * 2];
-        ptsN = new int[4];
+            return new float[]{a, r.nextFloat() * 0.12f};
+        }, new float[][]{{2.77f, 0.08f}, {2.36f, 0.09f}, {2.77f, 0.23f}, {3.14f, 0.11f}},
+                new String[]{"Ceres", "Vesta", "Pallas", "Hygiea"},
+                new int[]{0x8C8C8478, 0xB09A9184, 0xD0B3A694, 0xF0CDBFAA}, new float[]{1.0f, 1.5f, 2.2f, 3.0f},
+                0.018f, 2.7f, new float[]{0.70f, 0.92f, 0.99f});
+        kuiper = new Belt(1100, 33, r -> {
+            float k = r.nextFloat();
+            if (k < 0.25f) return new float[]{39.4f + (float) r.nextGaussian() * 0.3f, 0.05f + r.nextFloat() * 0.25f};   // plutinos
+            if (k < 0.85f) {                                                                                              // classical belt
+                float a = 44f + (float) r.nextGaussian() * 1.6f;
+                return new float[]{Math.max(42f, Math.min(48f, a)), r.nextFloat() * 0.08f};
+            }
+            return new float[]{48f + r.nextFloat() * 12f, 0.1f + r.nextFloat() * 0.35f};                               // scattered tail
+        }, null, null,
+                new int[]{0x5A8FA4B8, 0x80A8BCCC, 0xA8C4D4E0}, new float[]{0.9f, 1.3f, 1.9f},
+                0.006f, 44f, new float[]{0.78f, 0.97f});
     }
 
     void drawBelt(Canvas c, Paint p, float cx, float cy, float rMercury, float rPluto, int w, int h, float dp, float t) {
-        if (rockA == null) buildBelt();
-        for (int b = 0; b < 4; b++) ptsN[b] = 0;
-        for (int i = 0; i < ROCKS; i++) {
-            double th = rockTheta[i] + rockSpeed[i] * t;
-            double cos = Math.cos(th);
-            if (cos <= 0) continue;                                    // far side of the sun: off screen
-            // true distance on an ellipse, mapped to screen with the rings' compressed scale
-            double au = rockA[i] * (1 - rockE[i] * rockE[i]) / (1 + rockE[i] * Math.cos(th - rockW[i]));
-            float R = radiusAt(au, rMercury, rPluto);
-            float x = (float) (cx + cos * R), y = (float) (cy + Math.sin(th) * R);
-            if (x < -4 || x > w + 4 || y < -4 || y > h + 4) continue;
-            int b = rockBucket[i];
-            pts[b][ptsN[b]++] = x;
-            pts[b][ptsN[b]++] = y;
-        }
-        p.setShader(null);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeCap(Paint.Cap.ROUND);
-        for (int b = 0; b < 4; b++) {
-            if (ptsN[b] == 0) continue;
-            p.setColor(BUCKET_COL[b]);
-            p.setStrokeWidth(BUCKET_SIZE[b] * dp);
-            c.drawPoints(pts[b], 0, ptsN[b], p);
-        }
+        if (asteroids == null) buildBelts();
+        asteroids.draw(c, p, cx, cy, rMercury, rPluto, w, h, dp, t);
+        kuiper.draw(c, p, cx, cy, rMercury, rPluto, w, h, dp, t);
+    }
+
+    /** Screen radii of all nine planet rings (for keeping background stars off the lines). */
+    static float[] ringRadii(float rMercury, float rPluto) {
+        float[] out = new float[PLANETS.length];
+        for (int i = 0; i < out.length; i++) out[i] = ringR(i, rMercury, rPluto);
+        return out;
     }
 
     /** All nine rings, the same faint tone (Mercury's is the menu ring). */
