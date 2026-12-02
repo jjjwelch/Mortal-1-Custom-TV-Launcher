@@ -31,7 +31,7 @@ final class SolarSystem {
     private static final Object[][] PLANETS = {
             {"Mercury", 0.387, 2440, 0.241, 0xFFA9A9A9},
             {"Venus", 0.723, 6052, 0.615, 0xFFE8CDA0},
-            {"Earth", 1.000, 6371, 1.000, 0xFF4F8FD8},
+            {"Terra", 1.000, 6371, 1.000, 0xFF4F8FD8},                // Earth
             {"Mars", 1.524, 3390, 1.881, 0xFFD0603A},
             {"Jupiter", 5.203, 69911, 11.86, 0xFFD8B48A},
             {"Saturn", 9.537, 58232, 29.46, 0xFFE3C88A},
@@ -55,7 +55,7 @@ final class SolarSystem {
             {8, 606, 19.6, 6.387},                                     // Charon
     };
 
-    private static final String[] MOON_NAMES = {"Moon", "Phobos", "Deimos", "Io", "Europa", "Ganymede", "Callisto",
+    private static final String[] MOON_NAMES = {"Luna", "Phobos", "Deimos", "Io", "Europa", "Ganymede", "Callisto",
             "Titan", "Rhea", "Iapetus", "Dione", "Tethys", "Titania", "Oberon", "Umbriel", "Ariel", "Miranda",
             "Triton", "Proteus", "Charon"};
 
@@ -265,6 +265,10 @@ final class SolarSystem {
             float pr = Math.max(minR, (int) PLANETS[i][2] * unit);
             int col = (int) PLANETS[i][4];
 
+            // (bx, by) is the point the moons circle. For Pluto and Charon - a tidally locked double - it is
+            // their barycentre, which lies between them: Pluto swings around it on a small circle, Charon on
+            // a big one opposite (Charon is 12.2% of Pluto's mass, so the split is 10.9% / 89.1%).
+            float bx = x, by = y;
             // moons first so the planet sits on top of the ones passing behind it
             for (int m = 0; m < MOONS.length; m++) {
                 if ((int) MOONS[m][0] != i) continue;
@@ -272,7 +276,13 @@ final class SolarSystem {
                 double days = MOONS[m][3];
                 double per = 6.0 * Math.pow(Math.abs(days), 0.4);    // seconds per moon orbit
                 double ang = Math.signum(days) * (t / per + moonPhase[m]) * 2 * Math.PI;
-                float mx = (float) (x + Math.cos(ang) * dist), my = (float) (y + Math.sin(ang) * dist * 0.92);
+                if (i == 8) {
+                    double share = 0.122 / 1.122;
+                    x = (float) (bx - Math.cos(ang) * dist * share);
+                    y = (float) (by - Math.sin(ang) * dist * share * 0.92);
+                    dist *= 1 - share;
+                }
+                float mx = (float) (bx + Math.cos(ang) * dist), my = (float) (by + Math.sin(ang) * dist * 0.92);
                 float mr = Math.max(minR, (float) MOONS[m][1] * unit);
                 p.setShader(null);
                 p.setStyle(Paint.Style.FILL);

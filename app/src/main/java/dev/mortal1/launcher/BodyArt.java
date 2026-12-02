@@ -18,7 +18,7 @@ import java.util.Random;
 final class BodyArt {
     /** The reticle's cycle: planets in order, each followed by its moons; the big asteroids after Mars. */
     static final String[] ORDER = {
-            "Mercury", "Venus", "Earth", "Moon", "Mars", "Phobos", "Deimos",
+            "Mercury", "Venus", "Terra", "Luna", "Mars", "Phobos", "Deimos",
             "Ceres", "Vesta", "Pallas", "Hygiea",
             "Jupiter", "Io", "Europa", "Ganymede", "Callisto",
             "Saturn", "Titan", "Rhea", "Iapetus", "Dione", "Tethys",
@@ -79,10 +79,11 @@ final class BodyArt {
 
         Body(String name) {
             this.name = name;
-            seed = name.hashCode();
+            // Terra/Luna keep the seeds they had as Earth/Moon (same continents and maria)
+            seed = (name.equals("Terra") ? "Earth" : name.equals("Luna") ? "Moon" : name).hashCode();
             Random rnd = new Random(seed);
             switch (name) {
-                case "Earth": atmo = rgb(0x7FB4FF); atmoStrength = 0.75; break;
+                case "Terra": atmo = rgb(0x7FB4FF); atmoStrength = 0.75; break;
                 case "Venus": atmo = rgb(0xFFF3D6); atmoStrength = 0.5; break;
                 case "Mars": atmo = rgb(0xF0B090); atmoStrength = 0.25; break;
                 case "Titan": atmo = rgb(0xF2C060); atmoStrength = 0.9; break;
@@ -96,7 +97,7 @@ final class BodyArt {
             double big = 0.18;
             switch (name) {
                 case "Mercury": craters = 170; break;
-                case "Moon": craters = 140; break;
+                case "Luna": craters = 140; break;
                 case "Callisto": craters = 220; big = 0.12; break;
                 case "Ganymede": craters = 70; break;
                 case "Rhea": case "Dione": case "Tethys": case "Oberon": case "Umbriel": case "Titania": craters = 140; break;
@@ -183,7 +184,7 @@ final class BodyArt {
                     mix(o, rgb(0xF3E2B8), rgb(0xC9A66A), smooth(0.35, 0.7, sw));
                     return;
                 }
-                case "Earth": {
+                case "Terra": {                                                                // Earth
                     double land = fbm(x * 1.6 + s, y * 1.6, z * 1.6, 6);
                     double alt = smooth(0.52, 0.62, land);
                     double ice = smooth(1.05, 1.2, Math.abs(lat));
@@ -208,7 +209,7 @@ final class BodyArt {
                     return;
                 }
                 case "Mercury": rock(o, x, y, z, rgb(0x8E8882), rgb(0xB8B2AA), 0.10); craters(o, x, y, z, 0.35); return;
-                case "Moon": {
+                case "Luna": {                                                                 // the Moon
                     rock(o, x, y, z, rgb(0xA9A6A0), rgb(0xCFCCC6), 0.08);
                     mixInto(o, rgb(0x5E5C5A), smooth(0.52, 0.6, fbm(x * 1.4 + s, y * 1.4, z * 1.4, 5)) * 0.75);   // maria
                     craters(o, x, y, z, 0.35);

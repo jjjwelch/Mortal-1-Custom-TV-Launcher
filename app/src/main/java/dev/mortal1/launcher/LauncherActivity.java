@@ -53,6 +53,7 @@ public final class LauncherActivity extends Activity {
 
         map = new OrbitMenuView(this);
         map.setListener(this::openSector);
+        map.setOnScreensaver(this::closeSector);         // never leave a static app grid up during the screensaver
         map.setSettingsAction(() -> {
             try {
                 startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -64,7 +65,7 @@ public final class LauncherActivity extends Activity {
 
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackgroundColor(0xE6020810);
+        panel.setBackgroundColor(0xA6020810);          // see-through: the sky keeps moving behind the apps
         int pad = (int) (36 * dp);
         panel.setPadding(pad, (int) (28 * dp), pad, (int) (16 * dp));
         panel.setVisibility(View.GONE);
@@ -75,6 +76,7 @@ public final class LauncherActivity extends Activity {
         panelTitle.setTextColor(OrbitMenuView.CYAN);
         panelTitle.setTextSize(16);
         panelTitle.setLetterSpacing(0.15f);
+        panelTitle.setVisibility(View.GONE);            // no header; only used to remember the open group
         panel.addView(panelTitle);
 
         grid = new RecyclerView(this);
@@ -90,7 +92,7 @@ public final class LauncherActivity extends Activity {
         hint.setTextColor(OrbitMenuView.DIM);
         hint.setTextSize(10);
         hint.setGravity(Gravity.CENTER);
-        hint.setText("OK  LAUNCH     HOLD OK / MENU  ADD TO VIDEO OR MUSIC     BACK  RETURN TO ORBIT");
+        hint.setText("HOLD OK/ENTER TO ADD APP TO VIDEO OR MUSIC");
         panel.addView(hint);
 
         root.addView(panel, new FrameLayout.LayoutParams(-1, -1));
@@ -115,7 +117,8 @@ public final class LauncherActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         map.setBackgrounded(false);
-        map.setRunning(panel.getVisibility() != View.VISIBLE);
+        map.setRunning(true);
+        map.setMenuHidden(panel.getVisibility() == View.VISIBLE);
         if (panel.getVisibility() != View.VISIBLE) map.requestFocus();
     }
 
@@ -143,7 +146,10 @@ public final class LauncherActivity extends Activity {
             Map<String, List<AppEntry>> grouped = Sectors.group(apps, pack, overrides);
             main.post(() -> {
                 sectors = grouped;
-                List<String> names = new ArrayList<>(grouped.keySet());
+                // the selector only offers the three groups; the category sectors still drive the automatic picks
+                List<String> names = new ArrayList<>();
+                for (String n : new String[]{Sectors.VIDEO, Sectors.MUSIC, Sectors.ALL})
+                    if (grouped.containsKey(n)) names.add(n);
                 List<Integer> counts = new ArrayList<>();
                 for (String n : names) counts.add(grouped.get(n).size());
                 map.setSectors(names, counts);
@@ -165,7 +171,7 @@ public final class LauncherActivity extends Activity {
         int cardH = cardW * 9 / 16;
         grid.setAdapter(new AppCardAdapter(apps, pack, cardW, cardH, this::launch, this::showOptions));
         panel.setVisibility(View.VISIBLE);
-        map.setRunning(false);
+        map.setMenuHidden(true);                        // selector, reticle and readout fade; the sky keeps playing
         grid.post(() -> {
             RecyclerView.ViewHolder first = grid.findViewHolderForAdapterPosition(0);
             if (first != null) first.itemView.requestFocus(); else grid.requestFocus();
@@ -176,6 +182,7 @@ public final class LauncherActivity extends Activity {
         if (panel.getVisibility() != View.VISIBLE) return;
         panel.setVisibility(View.GONE);
         grid.setAdapter(null);       // releases decoded banners
+        map.setMenuHidden(false);
         map.setRunning(true);
         map.requestFocus();
     }
@@ -216,4 +223,10 @@ public final class LauncherActivity extends Activity {
     }
 
     @Override public void onBackPressed() { closeSector(); }
+
+    /** Every key counts as activity for the idle slow-down / screensaver, even inside an app grid. */
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (map != null) map.poke();
+        return super.dispatchKeyEvent(e);
+    }
 }

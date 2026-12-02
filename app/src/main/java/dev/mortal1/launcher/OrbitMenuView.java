@@ -53,11 +53,18 @@ final class OrbitMenuView extends View {
     private long lastInput = SystemClock.uptimeMillis(), lastFrame = 0;
     private float speed = 1f, animTime = 0f;
 
-    private boolean backgrounded;
+    private boolean backgrounded, menuHidden;
+
+    /** An app grid is open over us: hide the selector, reticle and readout but keep animating at full speed. */
+    void setMenuHidden(boolean h) { menuHidden = h; invalidate(); }
+
+    private Runnable onScreensaver;
+    private boolean saverWasOn;
+    void setOnScreensaver(Runnable r) { onScreensaver = r; }
     private float uiAlpha = 1f;
     // Reticle: 75% of its earlier size (0.255 h), with its left edge kept where it was (0.504 w - 0.255 h)
     // so it stays joined to the menu's connector line.
-    private static final float RETICLE_Y = 0.49f, RETICLE_R = 0.255f * 0.75f;   // fractions of height
+    private static final float RETICLE_Y = 0.49f, RETICLE_R = 0.255f * 0.75f * 1.15f;   // fractions of height (75%, then +15%)
     private static float reticleX(int w, int h) { return w * 0.504f - h * 0.255f + h * RETICLE_R; }
     private static final int RETICLE_TEXT = 0xFF5FD6EE;   // the colour the inner rotating arcs used to be
 
@@ -281,6 +288,8 @@ final class OrbitMenuView extends View {
         if (planet == null) buildPlanet(w, h);
         long nowMs = SystemClock.uptimeMillis();
         boolean saver = !backgrounded && nowMs - lastInput > IDLE_AFTER;
+        if (saver && !saverWasOn && onScreensaver != null) post(onScreensaver);
+        saverWasOn = saver;
         boolean idle = backgrounded || saver;
         float stillTarget = saver ? 0f : 1f;
         still += (stillTarget - still) * (saver ? 0.015f : 0.25f);   // ~10 s fade out (at idle fps), quick fade in
@@ -308,10 +317,10 @@ final class OrbitMenuView extends View {
 
         drawOrbits(c, w, h, t);
         // menu + reticle fade out while the gear is selected or Settings is open over us
-        float fadeTarget = (gearFocused || backgrounded) ? 0f : 1f;
+        float fadeTarget = (gearFocused || backgrounded || menuHidden) ? 0f : 1f;
         menuFade += (fadeTarget - menuFade) * 0.25f;
         if (Math.abs(fadeTarget - menuFade) < 0.01f) menuFade = fadeTarget;
-        float uiTarget = (gearFocused || backgrounded) ? 0f : still;
+        float uiTarget = (gearFocused || backgrounded || menuHidden) ? 0f : still;
         uiAlpha += (uiTarget - uiAlpha) * 0.25f;
         if (Math.abs(uiTarget - uiAlpha) < 0.01f) uiAlpha = uiTarget;
         if (uiAlpha > 0f) {
@@ -486,24 +495,6 @@ final class OrbitMenuView extends View {
         glow.setColor(0x283FF7FF);
         glow.setStrokeWidth(9 * dp);
         c.drawCircle(cx, cy, R, glow);
-
-        // tick arc on the outside, slowly turning
-        float rot = t * 6;
-        p.setStrokeWidth(1.6f * dp);
-        p.setColor(0xCC9FE9FF);
-        for (int k = 0; k < 64; k++) {
-            double a = Math.toRadians(rot - 40 + k * 3.4);
-            float r0 = R * 1.06f, r1 = R * (k % 8 == 0 ? 1.15f : 1.11f);
-            c.drawLine((float) (cx + Math.cos(a) * r0), (float) (cy + Math.sin(a) * r0),
-                    (float) (cx + Math.cos(a) * r1), (float) (cy + Math.sin(a) * r1), p);
-        }
-        // a second, shorter tick arc opposite, counter-rotating
-        for (int k = 0; k < 18; k++) {
-            double a = Math.toRadians(-rot * 1.6 + 150 + k * 3.4);
-            float r0 = R * 1.06f, r1 = R * 1.10f;
-            c.drawLine((float) (cx + Math.cos(a) * r0), (float) (cy + Math.sin(a) * r0),
-                    (float) (cx + Math.cos(a) * r1), (float) (cy + Math.sin(a) * r1), p);
-        }
 
         // scan ring that expands after each focus change
         if (pulse < 1f) {
