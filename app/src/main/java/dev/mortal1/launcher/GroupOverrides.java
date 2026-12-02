@@ -26,6 +26,29 @@ final class GroupOverrides {
         return auto;
     }
 
+    /** The user's own order for a grid (from MOVE); apps not in it keep their place after the ordered ones. */
+    void applyOrder(String group, java.util.List<AppEntry> apps) {
+        String saved = prefs.getString("order:" + group, null);
+        if (saved == null) return;
+        java.util.Map<String, Integer> rank = new java.util.HashMap<>();
+        String[] ids = saved.split("\n");
+        for (int i = 0; i < ids.length; i++) rank.put(ids[i], i);
+        java.util.List<AppEntry> copy = new java.util.ArrayList<>(apps);
+        apps.sort((x, y) -> {
+            Integer rx = rank.get(x.component.flattenToShortString()), ry = rank.get(y.component.flattenToShortString());
+            if (rx != null && ry != null) return rx - ry;
+            if (rx != null) return -1;
+            if (ry != null) return 1;
+            return copy.indexOf(x) - copy.indexOf(y);       // unordered apps stay alphabetical, at the end
+        });
+    }
+
+    void saveOrder(String group, java.util.List<AppEntry> apps) {
+        StringBuilder sb = new StringBuilder();
+        for (AppEntry a : apps) sb.append(a.component.flattenToShortString()).append('\n');
+        prefs.edit().putString("order:" + group, sb.toString()).apply();
+    }
+
     void set(String group, AppEntry app, boolean in, boolean auto) {
         String id = app.component.flattenToShortString();
         Set<String> add = get("add:" + group), del = get("del:" + group);

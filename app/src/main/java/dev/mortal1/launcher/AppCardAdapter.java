@@ -28,6 +28,7 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
     interface Options { void options(AppEntry app); }
 
     private final List<AppEntry> apps;
+    private AppEntry moving;                              // card being repositioned (outlined), or null
     private final IconPack pack;
     private final Launcher launcher;
     private final Options options;
@@ -77,6 +78,9 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
     @Override public void onBindViewHolder(Card h, int pos) {
         AppEntry app = apps.get(pos);
         h.app = app;
+        h.glitchToken++;                                   // cancel any glitch still running on this card
+        resetLook(h);
+        h.itemView.setForeground(app == moving ? moveOutline(h.dp) : null);
         // the pack's own app always gets our custom G//R art, even if the pack maps an icon for itself
         h.drawableName = IconPack.PACK.equals(app.component.getPackageName()) ? null : pack.drawableFor(app.component);
         h.img.setImageDrawable(null);
@@ -98,29 +102,79 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
     }
 
     /** A short burst of jitter, flicker and red/cyan channel flashes, at a random delay. */
+    /**
+     * A few frames of jitter/tint, then a clean reset. Steps run strictly in order (cumulative times) and
+     * each sequence carries a token: binding the card again (or another glitch) cancels the old one, so a
+     * late tint step can never land after the reset and leave a logo stuck tinted, dimmed or shifted.
+     */
     private void glitch(Card h) {
         View v = h.itemView;
         float dp = h.dp;
-        long delay = rnd.nextInt(450);
+        final int token = ++h.glitchToken;
+        long at = rnd.nextInt(450);
         int steps = 3 + rnd.nextInt(4);
         for (int i = 0; i < steps; i++) {
             final boolean last = i == steps - 1;
+            at += 40 + rnd.nextInt(40);
             main.postDelayed(() -> {
-                if (last) {
-                    v.setTranslationX(0); v.setTranslationY(0); v.setAlpha(1f);
-                    float sc = v.hasFocus() ? FOCUS_SCALE : 1f;
-                    v.setScaleX(sc); v.setScaleY(sc);
-                    h.img.clearColorFilter();
-                    return;
-                }
+                if (h.glitchToken != token) return;            // superseded
+                if (last) { resetLook(h); return; }
                 v.setTranslationX((rnd.nextFloat() * 2 - 1) * 10 * dp);
                 v.setTranslationY((rnd.nextFloat() * 2 - 1) * 2 * dp);
                 v.setAlpha(0.35f + rnd.nextFloat() * 0.65f);
                 v.setScaleX((v.hasFocus() ? FOCUS_SCALE : 1f) * (1f + rnd.nextFloat() * 0.06f));
                 if (rnd.nextInt(3) == 0) h.img.clearColorFilter();
                 else h.img.setColorFilter(GLITCH_TINTS[rnd.nextInt(GLITCH_TINTS.length)], PorterDuff.Mode.SRC_ATOP);
-            }, delay + i * (40 + rnd.nextInt(40)));
+            }, at);
         }
+    }
+
+    // ---------------------------------------------------------------- reordering
+
+    List<AppEntry> apps() { return apps; }
+
+    int indexOf(AppEntry a) { return apps.indexOf(a); }
+
+    /** Outline the card being moved (null to finish). */
+    void setMoving(AppEntry a) {
+        AppEntry old = moving;
+        moving = a;
+        // set the outline straight on the visible cards (a full rebind could swap the view and drop focus)
+        if (rv == null) return;
+        for (AppEntry e : new AppEntry[]{old, a}) {
+            if (e == null) continue;
+            RecyclerView.ViewHolder vh = rv.findViewHolderForAdapterPosition(apps.indexOf(e));
+            if (vh instanceof Card) vh.itemView.setForeground(e == moving ? moveOutline(((Card) vh).dp) : null);
+        }
+    }
+
+    private RecyclerView rv;
+    @Override public void onAttachedToRecyclerView(RecyclerView r) { rv = r; }
+    @Override public void onDetachedFromRecyclerView(RecyclerView r) { rv = null; }
+
+    /** Slide the item at from to position to, shifting the others along. */
+    void move(int from, int to) {
+        if (from == to || from < 0 || to < 0 || from >= apps.size() || to >= apps.size()) return;
+        apps.add(to, apps.remove(from));
+        notifyItemMoved(from, to);
+    }
+
+    private static Drawable moveOutline(float dp) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(0x223FF7FF);
+        g.setStroke((int) (2 * dp), 0xFF3FF7FF, 8 * dp, 4 * dp);   // dashed cyan frame
+        g.setCornerRadius(6 * dp);
+        return g;
+    }
+
+    /** Back to the card's normal look (no tint, no offset, full opacity, scale for its focus state). */
+    private static void resetLook(Card h) {
+        View v = h.itemView;
+        v.setTranslationX(0); v.setTranslationY(0); v.setAlpha(1f);
+        float sc = v.hasFocus() ? FOCUS_SCALE : 1f;
+        v.setScaleX(sc); v.setScaleY(sc);
+        h.img.clearColorFilter();
+    }
     }
 
     @Override public void onViewRecycled(Card h) { h.stopAnim(); }
@@ -149,6 +203,7 @@ final class AppCardAdapter extends RecyclerView.Adapter<AppCardAdapter.Card> {
     final class Card extends RecyclerView.ViewHolder {
         final ImageView img; final TextView label; final float dp;
         AppEntry app; String drawableName; boolean fromPack;
+        int glitchToken;
         private Drawable anim;
 
         Card(View v, ImageView img, TextView label, float dp) {

@@ -35,6 +35,12 @@ public final class LauncherActivity extends Activity {
     private LinearLayout panel;
     private TextView panelTitle;
     private RecyclerView grid;
+    private TextView hint;
+    private AppCardAdapter cards;
+    private int movingIndex = -1;                          // card being repositioned in the open grid, or -1
+    private static final String HINT_ALL = "HOLD OK/ENTER TO ADD APP TO VIDEO OR MUSIC";
+    private static final String HINT_MOVE = "\u25C0 \u25B2 \u25BC \u25B6  MOVE APP      OK / BACK  DONE";
+    private static final int COLUMNS = 4;
     private final IconPack pack = new IconPack();
     private GroupOverrides overrides;
     private Map<String, List<AppEntry>> sectors = Collections.emptyMap();
@@ -80,19 +86,19 @@ public final class LauncherActivity extends Activity {
         panel.addView(panelTitle);
 
         grid = new RecyclerView(this);
-        grid.setLayoutManager(new GridLayoutManager(this, 4));
+        grid.setLayoutManager(new GridLayoutManager(this, COLUMNS));
         grid.setClipToPadding(false);
         grid.setClipChildren(false);          // let the enlarged focused card spill over its neighbours
         grid.setPadding(0, (int) (16 * dp), 0, (int) (24 * dp));
         grid.setItemAnimator(null);
         panel.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        TextView hint = new TextView(this);
+        hint = new TextView(this);
         hint.setTypeface(Typeface.MONOSPACE);
         hint.setTextColor(OrbitMenuView.DIM);
         hint.setTextSize(10);
         hint.setGravity(Gravity.CENTER);
-        hint.setText("HOLD OK/ENTER TO ADD APP TO VIDEO OR MUSIC");
+        hint.setText(HINT_ALL);
         panel.addView(hint);
 
         root.addView(panel, new FrameLayout.LayoutParams(-1, -1));
@@ -144,6 +150,7 @@ public final class LauncherActivity extends Activity {
             if (!pack.isLoaded()) pack.load(this);
             List<AppEntry> apps = new AppRepository(this).load();
             Map<String, List<AppEntry>> grouped = Sectors.group(apps, pack, overrides);
+            for (Map.Entry<String, List<AppEntry>> e : grouped.entrySet()) overrides.applyOrder(e.getKey(), e.getValue());
             main.post(() -> {
                 sectors = grouped;
                 // the selector only offers the three groups; the category sectors still drive the automatic picks
@@ -169,7 +176,10 @@ public final class LauncherActivity extends Activity {
         int usable = getResources().getDisplayMetrics().widthPixels - (int) (72 * dp);
         int cardW = usable / 4 - (int) (16 * dp);
         int cardH = cardW * 9 / 16;
-        grid.setAdapter(new AppCardAdapter(apps, pack, cardW, cardH, this::launch, this::showOptions));
+        movingIndex = -1;
+        cards = new AppCardAdapter(apps, pack, cardW, cardH, this::launch, this::showOptions);
+        grid.setAdapter(cards);
+        showHint(sector);
         panel.setVisibility(View.VISIBLE);
         map.setMenuHidden(true);                        // selector, reticle and readout fade; the sky keeps playing
         grid.post(() -> {
@@ -181,7 +191,9 @@ public final class LauncherActivity extends Activity {
     private void closeSector() {
         if (panel.getVisibility() != View.VISIBLE) return;
         panel.setVisibility(View.GONE);
+        endMove();
         grid.setAdapter(null);       // releases decoded banners
+        cards = null;
         map.setMenuHidden(false);
         map.setRunning(true);
         map.requestFocus();
@@ -202,8 +214,60 @@ public final class LauncherActivity extends Activity {
                     for (int i = 0; i < groups.length; i++) overrides.set(groups[i], app, checked[i], auto[i]);
                     reload();
                 })
+                .setNeutralButton("MOVE", (d, w) -> startMove(app))
                 .setNegativeButton("CANCEL", null)
                 .show();
+    }
+
+    /** The add-to-group hint belongs to All Apps only; while moving, the move controls show instead. */
+    private void showHint(String sector) {
+        if (movingIndex >= 0) { hint.setText(HINT_MOVE); hint.setVisibility(View.VISIBLE); return; }
+        hint.setText(HINT_ALL);
+        hint.setVisibility(Sectors.ALL.equals(sector) ? View.VISIBLE : View.INVISIBLE);
+    }
+
+    private String openGroup() { return String.valueOf(panelTitle.getTag()); }
+
+    /** Pick the card up: the D-pad slides it through the grid, OK or BACK puts it down and saves the order. */
+    private void startMove(AppEntry app) {
+        if (cards == null) return;
+        int i = cards.indexOf(app);
+        if (i < 0) return;
+        movingIndex = i;
+        cards.setMoving(app);
+        showHint(openGroup());
+    }
+
+    private void endMove() {
+        if (movingIndex < 0) return;
+        movingIndex = -1;
+        cards.setMoving(null);
+        overrides.saveOrder(openGroup(), cards.apps());
+        showHint(openGroup());
+    }
+
+    /** While moving a card, the D-pad moves it (one step sideways, one row up/down). */
+    private boolean handleMoveKey(KeyEvent e) {
+        int code = e.getKeyCode();
+        boolean done = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
+                || code == KeyEvent.KEYCODE_NUMPAD_ENTER || code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_A;
+        int d = code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : code == KeyEvent.KEYCODE_DPAD_RIGHT ? 1
+                : code == KeyEvent.KEYCODE_DPAD_UP ? -COLUMNS : code == KeyEvent.KEYCODE_DPAD_DOWN ? COLUMNS : 0;
+        if (!done && d == 0) return false;
+        if (e.getAction() != KeyEvent.ACTION_DOWN) return true;     // swallow the matching key-up
+        if (done) { endMove(); return true; }
+        int to = Math.max(0, Math.min(cards.getItemCount() - 1, movingIndex + d));
+        if (to != movingIndex) {
+            cards.move(movingIndex, to);
+            movingIndex = to;
+            grid.scrollToPosition(to);
+            final int target = to;
+            grid.post(() -> {
+                RecyclerView.ViewHolder vh = grid.findViewHolderForAdapterPosition(target);
+                if (vh != null) vh.itemView.requestFocus();
+            });
+        }
+        return true;
     }
 
     private void launch(AppEntry app) {
@@ -227,6 +291,7 @@ public final class LauncherActivity extends Activity {
     /** Every key counts as activity for the idle slow-down / screensaver, even inside an app grid. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (map != null) map.poke();
+        if (movingIndex >= 0 && handleMoveKey(e)) return true;
         return super.dispatchKeyEvent(e);
     }
 }
