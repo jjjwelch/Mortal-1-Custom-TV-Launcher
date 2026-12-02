@@ -55,6 +55,7 @@ final class OrbitMenuView extends View {
 
     private boolean backgrounded;
     private float uiAlpha = 1f;
+    private static final float RETICLE_X = 0.504f;   // reticle centre, fraction of screen width (user's mock-up)
     private float menuFade = 1f;     // 0 while the gear is selected / Settings is open
     // Screensaver: once idle (10 min), everything that doesn't move fades away (stars, sun, rings,
     // frame, text, menu); only the planets, moons and asteroids keep drifting. Any key brings it back.
@@ -338,7 +339,7 @@ final class OrbitMenuView extends View {
                 p.setShader(null);
                 p.setColor(CYAN);
                 // connector: runs from the selected item into the reticle ring
-                float end = w * 0.655f - h * 0.255f;
+                float end = w * RETICLE_X - h * 0.255f;
                 c.drawRect(x, y - ir * 0.95f, Math.max(end, x + w * 0.30f), y - ir * 0.95f + 1.2f * dp, p);
             }
 
@@ -404,7 +405,7 @@ final class OrbitMenuView extends View {
 
     private void drawReticle(Canvas c, int w, int h, float t) {
         Item it = items.get(focus);
-        float cx = w * 0.655f, cy = h * 0.49f, R = h * 0.255f;
+        float cx = w * RETICLE_X, cy = h * 0.49f, R = h * 0.255f;
         float since = (SystemClock.uptimeMillis() - focusChangedAt) / 1000f;
         float pulse = Math.min(1f, since / 0.45f);              // 0 right after a focus change
 
