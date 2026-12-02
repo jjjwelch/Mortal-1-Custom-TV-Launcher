@@ -142,30 +142,6 @@ final class OrbitMenuView extends View {
         return BodyArt.ORDER[(int) ((ms / BODY_PERIOD) % BodyArt.ORDER.length)];
     }
 
-    /** The portrait, or null while it is still being painted on the background thread. */
-    private Bitmap body(String name, int size) {
-        if (size != bodySize) { bodyCache.evictAll(); bodySize = size; }
-        Bitmap b = bodyCache.get(name);
-        if (b == null && bodyPending.add(name)) {
-            bodyExec.execute(() -> {
-                Bitmap made = BodyArt.render(name, size);
-                post(() -> { bodyPending.remove(name); if (size == bodySize) bodyCache.put(name, made); invalidate(); });
-            });
-        }
-        return b;
-    }   // reticle centre, fraction of screen width (user's mock-up)
-    private float menuFade = 1f;     // 0 while the gear is selected / Settings is open
-    // Screensaver: once idle (10 min), everything that doesn't move fades away (stars, sun, rings,
-    // frame, text, menu); only the planets, moons and asteroids keep drifting. Any key brings it back.
-    private float still = 1f;
-    private final Paint fadePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
-
-    /** Behind a see-through app (Settings): run at idle speed until we're in front again. */
-    void setBackgrounded(boolean b) {
-        backgrounded = b;
-        if (!b) poke();
-        invalidate();
-    }
 
     /** Call on any user input. */
     void poke() {
