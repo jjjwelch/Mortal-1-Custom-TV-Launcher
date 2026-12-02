@@ -71,12 +71,72 @@ final class OrbitMenuView extends View {
     // Reticle portrait: a planet or moon behind the sector name, changing every 10 s (cross-fade).
     private static final long BODY_PERIOD = 10_000, BODY_FADE = 900;
     private static final float BODY_OPACITY = 0.55f;
-    private final android.util.LruCache<String, Bitmap> bodyCache = new android.util.LruCache<>(3);
-    private final java.util.Set<String> bodyPending = new java.util.HashSet<>();
+    // Portraits are painted pixel by pixel (slow on the box), so: painted at a modest resolution and drawn
+    // scaled up (they're soft and see-through anyway), saved to the app's cache folder once painted, the
+    // current + next one are always prepared (even while hidden behind an app grid), and after start-up a
+    // low-priority thread paints the whole set to disk so later loads are near-instant.
+    private static final int BODY_RES = 300;                       // painted size cap (px)
+    private static final String BODY_CACHE_VER = "v2";
+    private final android.util.LruCache<String, Bitmap> bodyCache = new android.util.LruCache<>(4);
+    private final java.util.Set<String> bodyPending = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
     private final java.util.concurrent.ExecutorService bodyExec = java.util.concurrent.Executors.newSingleThreadExecutor();
-    private int bodySize;
+    private final java.util.concurrent.ExecutorService bodyWarm = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "body-warmup");
+        t.setPriority(Thread.MIN_PRIORITY);
+        return t;
+    });
+    private boolean warmStarted;
     private final Paint bodyPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     private final Path bodyClip = new Path();
+    private final RectF bodyDst = new RectF();
+
+    private java.io.File bodyFile(String name, int res) {
+        java.io.File dir = new java.io.File(getContext().getCacheDir(), "bodies");
+        dir.mkdirs();
+        return new java.io.File(dir, name + "_" + res + "_" + BODY_CACHE_VER + ".png");
+    }
+
+    /** From the disk cache, or painted (and saved). Runs off the UI thread. */
+    private Bitmap loadOrPaint(String name, int res) {
+        java.io.File f = bodyFile(name, res);
+        if (f.exists()) {
+            Bitmap b = android.graphics.BitmapFactory.decodeFile(f.getPath());
+            if (b != null) return b;
+        }
+        Bitmap b = BodyArt.render(name, res);
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, out);
+        } catch (Exception ignored) {}
+        return b;
+    }
+
+    /** The portrait, or null while it is still loading/painting. */
+    private Bitmap body(String name) {
+        Bitmap b = bodyCache.get(name);
+        if (b == null && bodyPending.add(name)) {
+            bodyExec.execute(() -> {
+                Bitmap made = loadOrPaint(name, BODY_RES);
+                post(() -> { bodyPending.remove(name); bodyCache.put(name, made); invalidate(); });
+            });
+        }
+        if (!warmStarted) {
+            warmStarted = true;
+            bodyWarm.execute(() -> {
+                for (String n : BodyArt.ORDER) {
+                    if (bodyFile(n, BODY_RES).exists()) continue;
+                    Bitmap made = loadOrPaint(n, BODY_RES);
+                    made.recycle();
+                }
+            });
+        }
+        return b;
+    }
+
+    private void drawBody(Canvas c, Bitmap b, float cx, float cy, int size, float alpha) {
+        bodyPaint.setAlpha((int) (255 * alpha));
+        bodyDst.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f);
+        c.drawBitmap(b, null, bodyDst, bodyPaint);
+    }
 
     private static String bodyAt(long ms) {
         return BodyArt.ORDER[(int) ((ms / BODY_PERIOD) % BodyArt.ORDER.length)];
@@ -362,7 +422,10 @@ final class OrbitMenuView extends View {
         float plutoR = (w - pcx) * 0.97f;                     // Pluto's ring just inside the right edge
         if (still > 0f) solar.drawRings(c, p, pcx, pcy, orbitR(), plutoR, dp, still);
         solar.drawBelt(c, p, pcx, pcy, orbitR(), plutoR, w, h, dp, t);
-        solar.setHighlight(bodyAt(System.currentTimeMillis()), uiAlpha);
+        long wallNow = System.currentTimeMillis();
+        body(bodyAt(wallNow));                                     // keep current + next ready, even while hidden
+        body(bodyAt(wallNow + BODY_PERIOD));
+        solar.setHighlight(bodyAt(wallNow), uiAlpha);
         solar.drawPlanets(c, p, pcx, pcy, orbitR(), plutoR, h, dp, t);
         p.setShader(null);
     }
@@ -466,20 +529,19 @@ final class OrbitMenuView extends View {
         int size = (int) (R * 2 * 0.97f);
         String cur = bodyAt(nowWall), next = bodyAt(nowWall + BODY_PERIOD);
         long into = nowWall % BODY_PERIOD;
-        body(next, size);                                          // paint the next one ahead of time
+
         c.save();
         bodyClip.reset();
         bodyClip.addCircle(cx, cy, size / 2f, Path.Direction.CW);
         c.clipPath(bodyClip);
-        Bitmap bc = body(cur, size);
+        Bitmap bc = body(cur);
         if (into < BODY_FADE) {
-            Bitmap bp = body(bodyAt(nowWall - BODY_PERIOD), size);
+            Bitmap bp = body(bodyAt(nowWall - BODY_PERIOD));
             float k = into / (float) BODY_FADE;
-            if (bp != null) { bodyPaint.setAlpha((int) (255 * BODY_OPACITY * (1 - k))); c.drawBitmap(bp, cx - size / 2f, cy - size / 2f, bodyPaint); }
-            if (bc != null) { bodyPaint.setAlpha((int) (255 * BODY_OPACITY * k)); c.drawBitmap(bc, cx - size / 2f, cy - size / 2f, bodyPaint); }
+            if (bp != null) drawBody(c, bp, cx, cy, size, BODY_OPACITY * (1 - k));
+            if (bc != null) drawBody(c, bc, cx, cy, size, BODY_OPACITY * k);
         } else if (bc != null) {
-            bodyPaint.setAlpha((int) (255 * BODY_OPACITY));
-            c.drawBitmap(bc, cx - size / 2f, cy - size / 2f, bodyPaint);
+            drawBody(c, bc, cx, cy, size, BODY_OPACITY);
         }
         c.restore();
 
