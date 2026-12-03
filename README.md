@@ -45,6 +45,8 @@ It is the box's only home screen: the firmware ships it in `/system/app` and rem
 
 ### HUD
 - 12-hour clock and date ("Wednesday December 2 2026") at the top.
+- A network symbol left of the clock: a Wi-Fi fan with 0–3 lit arcs for signal strength, an
+  Ethernet port when wired, or a crossed-out fan when offline (checked every 3 seconds).
 - Live CPU temperature and free memory at the bottom right.
 - A thin frame 1 px inside the screen edge.
 - A **Settings** button (gear) in the top-right corner, reached with ▲ from the top sector. It
@@ -62,6 +64,24 @@ readouts fade out. The solar system keeps moving behind a see-through navy panel
 - An open app grid closes when the screensaver starts, so no static grid is left on screen.
 - Any button brings it straight back.
 - Android's own screensaver (Daydream) is turned off, so the launcher's is the only one.
+
+## Sounds
+
+| Sound | When |
+| --- | --- |
+| `sfx_up` / `sfx_down` | ▲ / ▼ on the orbit menu (including the Settings button) |
+| `sfx_cursor` | Moving in any other menu: app grids, moving a card, the app options dialog |
+| `sfx_select` | OK / Enter |
+| `sfx_back` | Back, when it closes a grid, ends a move or closes the dialog |
+
+- The sounds live in `app/src/main/res/raw` as OGG Vorbis (converted from the original MP3s, which
+  removes the MP3 encoder's silent lead-in).
+- They're preloaded into a `SoundPool` (`Sfx.java`) so they start the instant a key is pressed.
+- They play as media, so Do Not Disturb doesn't silence them.
+- Cursor sounds play only when the focus actually moves. Held keys are rate-limited so sounds don't
+  pile up.
+- `tv_launcher_install.bat` turns off Android's own focus clicks so they don't double up. Android TV
+  Settings is a separate app and keeps its own (silent) behaviour.
 
 ## App grids
 
@@ -127,6 +147,7 @@ Plain Java and Views, no Compose. minSdk 28, targetSdk 34, armeabi-v7a.
 | `SolarSystem.java` | Planets, moons, orbit rings, asteroid and Kuiper belts, body markers |
 | `BodyArt.java` | Per-pixel planet and moon portraits |
 | `Glyphs.java` | Sector glyphs |
+| `Sfx.java` | Interface sounds |
 | `GlitchArt.java` | Generated icon art and glitch animation |
 | `AppCardAdapter.java` | Grid cards, focus glitch, move outline |
 | `AppRepository.java`, `AppEntry.java` | Installed launchable apps |
@@ -162,5 +183,5 @@ Run these from the platform-tools folder with the box reachable over network ADB
 - [x] Your own Video/Music groups and app order
 - [x] Screensaver with burn-in protection
 - [x] Themed, see-through Settings
-- [ ] Wi-Fi readout
-- [ ] Sound effects, warp transition into a sector
+- [x] Wi-Fi readout
+- [x] Sound effects
