@@ -5,6 +5,9 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <!-- Package visibility (Android 11+): launchable apps and the Glitch Reflections icon pack. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />

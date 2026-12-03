@@ -46,6 +46,7 @@ public final class LauncherActivity extends Activity {
     private Map<String, List<AppEntry>> sectors = Collections.emptyMap();
     private final Handler main = new Handler(Looper.getMainLooper());
     private float dp;
+    private Sfx sfx;
 
     private final BroadcastReceiver packagesChanged = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { reload(); }
@@ -57,7 +58,9 @@ public final class LauncherActivity extends Activity {
         overrides = new GroupOverrides(this);
         FrameLayout root = new FrameLayout(this);
 
+        sfx = new Sfx(this);
         map = new OrbitMenuView(this);
+        map.setSfx(sfx);
         map.setListener(this::openSector);
         map.setOnScreensaver(this::closeSector);         // never leave a static app grid up during the screensaver
         map.setSettingsAction(() -> {
@@ -117,6 +120,7 @@ public final class LauncherActivity extends Activity {
 
     @Override protected void onDestroy() {
         unregisterReceiver(packagesChanged);
+        sfx.release();
         super.onDestroy();
     }
 
@@ -207,7 +211,7 @@ public final class LauncherActivity extends Activity {
             auto[i] = Sectors.autoIn(groups[i], app);
             checked[i] = overrides.contains(groups[i], app, auto[i]);
         }
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(app.label.toUpperCase(Locale.US) + "  //  GROUPS")
                 .setMultiChoiceItems(groups, checked, (d, i, on) -> checked[i] = on)
                 .setPositiveButton("SAVE", (d, w) -> {
@@ -216,7 +220,20 @@ public final class LauncherActivity extends Activity {
                 })
                 .setNeutralButton("MOVE", (d, w) -> startMove(app))
                 .setNegativeButton("CANCEL", null)
-                .show();
+                .create();
+        // the dialog is its own window, so it gets its own key hook for the sounds
+        dlg.setOnKeyListener((d, code, ev) -> {
+            if (ev.getAction() != KeyEvent.ACTION_DOWN) return false;
+            if (isArrow(code)) {
+                View before = dlg.getCurrentFocus();
+                dlg.getWindow().getDecorView().post(() -> { if (dlg.getCurrentFocus() != before) sfx.play(Sfx.CURSOR); });
+            } else if (ev.getRepeatCount() == 0) {
+                if (isOk(code)) sfx.play(Sfx.SELECT);
+                else if (code == KeyEvent.KEYCODE_BACK) sfx.play(Sfx.BACK);
+            }
+            return false;
+        });
+        dlg.show();
     }
 
     /** The add-to-group hint belongs to All Apps only; while moving, the move controls show instead. */
@@ -288,10 +305,46 @@ public final class LauncherActivity extends Activity {
 
     @Override public void onBackPressed() { closeSector(); }
 
-    /** Every key counts as activity for the idle slow-down / screensaver, even inside an app grid. */
+    private static boolean isArrow(int code) {
+        return code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN
+                || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT;
+    }
+    private static boolean isOk(int code) {
+        return code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
+                || code == KeyEvent.KEYCODE_NUMPAD_ENTER || code == KeyEvent.KEYCODE_BUTTON_A;
+    }
+
+    /**
+     * Every key counts as activity for the idle slow-down / screensaver, even inside an app grid.
+     * Sounds outside the orbit menu are played here (the orbit menu plays its own UP/DOWN/SELECT):
+     * CURSOR when the grid focus or a moving card actually moves, SELECT for OK, BACK when Back closes something.
+     */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (map != null) map.poke();
-        if (movingIndex >= 0 && handleMoveKey(e)) return true;
+        int code = e.getKeyCode();
+        boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        if (movingIndex >= 0) {
+            int before = movingIndex;
+            if (handleMoveKey(e)) {
+                if (down) {
+                    if (isArrow(code)) { if (movingIndex != before) sfx.play(Sfx.CURSOR); }
+                    else if (e.getRepeatCount() == 0) sfx.play(code == KeyEvent.KEYCODE_BACK ? Sfx.BACK : Sfx.SELECT);
+                }
+                return true;
+            }
+        }
+        if (down && panel.getVisibility() == View.VISIBLE) {
+            if (isArrow(code)) {
+                View before = getCurrentFocus();
+                boolean r = super.dispatchKeyEvent(e);
+                if (getCurrentFocus() != before) sfx.play(Sfx.CURSOR);
+                return r;
+            }
+            if (e.getRepeatCount() == 0) {
+                if (isOk(code)) sfx.play(Sfx.SELECT);
+                else if (code == KeyEvent.KEYCODE_BACK) sfx.play(Sfx.BACK);
+            }
+        }
         return super.dispatchKeyEvent(e);
     }
 }

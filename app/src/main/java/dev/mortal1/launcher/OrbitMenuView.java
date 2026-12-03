@@ -13,6 +13,10 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.SystemClock;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.wifi.WifiManager;
 import android.view.KeyEvent;
 import android.view.View;
 
@@ -213,6 +217,14 @@ final class OrbitMenuView extends View {
     private boolean gearFocused;
     private long gearFocusedAt;
     void setSettingsAction(Runnable r) { settingsAction = r; }
+    private Sfx sfx;
+    void setSfx(Sfx s) { sfx = s; }
+    private void sound(int which) { if (sfx != null) sfx.play(which); }
+
+    // Network symbol left of the clock: Wi-Fi fan with 0-3 lit arcs, an Ethernet port, or a crossed-out fan.
+    private static final int NET_NONE = -1, NET_ETHERNET = -2;
+    private int netState = NET_NONE;                     // NET_NONE, NET_ETHERNET, or Wi-Fi level 0..3
+    private long netAt = 0;
 
     void setSectors(List<String> names, List<Integer> counts) {
         String focused = items.isEmpty() ? null : items.get(focus).name;
@@ -616,6 +628,7 @@ final class OrbitMenuView extends View {
         // top-right corner: settings gear in the corner, clock to its left, date under the clock
         long now = System.currentTimeMillis();
         if (now - telemetryAt > 3000) { telemetry = readTelemetry(); telemetryAt = now; }
+        if (now - netAt > 3000) { netState = readNetwork(); netAt = now; }
         float gx = w - h * 0.06f, gy = h * 0.0625f;
         float rx = settingsAction != null ? gx - h * 0.054f : w - h * 0.05f;
         float clockBase = h * 0.069f;
@@ -633,7 +646,10 @@ final class OrbitMenuView extends View {
             mono.setColor(CYAN);
             String ap = ampm.format(nowD);
             c.drawText(ap, rx, clockBase, mono);
-            c.drawText(clock12.format(nowD), rx - mono.measureText(ap) - h * 0.012f, clockBase, text);
+            String hm = clock12.format(nowD);
+            float clockRight = rx - mono.measureText(ap) - h * 0.012f;
+            c.drawText(hm, clockRight, clockBase, text);
+            drawNetwork(c, clockRight - text.measureText(hm) - h * 0.03f, clockBase, h);
         }
         if (settingsAction != null) drawGear(c, gx, gy, h, t);
         mono.setTextAlign(Paint.Align.RIGHT);
@@ -699,6 +715,76 @@ final class OrbitMenuView extends View {
         c.drawText("SETTINGS", x + ox, y + r * 1.35f + h * 0.025f, mono);
     }
 
+    /** Wi-Fi level 0..3, NET_ETHERNET, or NET_NONE when there's no connection. */
+    @SuppressWarnings("deprecation")
+    private int readNetwork() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+            Network n = cm.getActiveNetwork();
+            NetworkCapabilities nc = n == null ? null : cm.getNetworkCapabilities(n);
+            if (nc == null) return NET_NONE;
+            if (nc.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) return NET_ETHERNET;
+            if (nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+                WifiManager wm = (WifiManager) getContext().getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                int rssi = wm.getConnectionInfo().getRssi();
+                return Math.max(0, Math.min(3, WifiManager.calculateSignalLevel(rssi, 4)));
+            }
+            return NET_ETHERNET;                         // any other wired/bridged link: show it as connected
+        } catch (Exception e) {
+            return NET_NONE;
+        }
+    }
+
+    /** Network symbol, centred on x, sitting on the clock's baseline. */
+    private void drawNetwork(Canvas c, float x, float base, int h) {
+        float s = h * 0.034f;                            // symbol height, about the clock's cap height
+        final int on = CYAN, off = 0x403FC8E0;
+        p.setShader(null);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        if (netState == NET_ETHERNET) {
+            // a port: square outline with a tab on top and three pins
+            float half = s * 0.42f, top = base - s * 0.78f, bot = base;
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.8f * dp);
+            p.setColor(on);
+            path.reset();
+            path.moveTo(x - half, bot);
+            path.lineTo(x - half, top + s * 0.22f);
+            path.lineTo(x - half * 0.5f, top + s * 0.22f);
+            path.lineTo(x - half * 0.5f, top);
+            path.lineTo(x + half * 0.5f, top);
+            path.lineTo(x + half * 0.5f, top + s * 0.22f);
+            path.lineTo(x + half, top + s * 0.22f);
+            path.lineTo(x + half, bot);
+            path.close();
+            c.drawPath(path, p);
+            for (int i = -1; i <= 1; i++)
+                c.drawLine(x + i * half * 0.45f, bot - s * 0.18f, x + i * half * 0.45f, bot - s * 0.36f, p);
+            p.setStrokeCap(Paint.Cap.BUTT);
+            return;
+        }
+        // Wi-Fi fan: a dot plus three arcs, opening upward from the dot
+        float cy = base - s * 0.08f;
+        boolean connected = netState >= 0;
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(connected ? on : off);
+        c.drawCircle(x, cy, 1.9f * dp, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(2f * dp);
+        for (int i = 1; i <= 3; i++) {
+            float r = s * (0.32f * i);
+            rect.set(x - r, cy - r, x + r, cy + r);
+            p.setColor(connected && netState >= i ? on : off);
+            c.drawArc(rect, 225, 90, false, p);
+        }
+        if (!connected) {                                // crossed out
+            p.setColor(ORANGE);
+            p.setStrokeWidth(1.8f * dp);
+            c.drawLine(x - s * 0.5f, cy - s * 0.95f, x + s * 0.5f, cy + s * 0.05f, p);
+        }
+        p.setStrokeCap(Paint.Cap.BUTT);
+    }
+
     /** CPU temperature and free memory; anything unreadable is simply left out. */
     private String readTelemetry() {
         StringBuilder sb = new StringBuilder();
@@ -723,13 +809,16 @@ final class OrbitMenuView extends View {
         if (gearFocused) {
             switch (keyCode) {
                 case KeyEvent.KEYCODE_DPAD_DOWN:
+                    sound(Sfx.DOWN);
                     gearFocused = false; focusChangedAt = SystemClock.uptimeMillis(); invalidate(); return true;
                 case KeyEvent.KEYCODE_DPAD_CENTER:
                 case KeyEvent.KEYCODE_ENTER:
                 case KeyEvent.KEYCODE_NUMPAD_ENTER:
                 case KeyEvent.KEYCODE_BUTTON_A:
+                    if (e.getRepeatCount() == 0) sound(Sfx.SELECT);
                     if (settingsAction != null) settingsAction.run(); return true;
                 case KeyEvent.KEYCODE_DPAD_UP:                  // wrap round to the bottom of the list
+                    sound(Sfx.UP);
                     gearFocused = false;
                     jumpTo(items.size() - 1);
                     return true;
@@ -742,13 +831,17 @@ final class OrbitMenuView extends View {
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_UP:
                 if (focus == 0 && settingsAction != null) {
+                    sound(Sfx.UP);
                     gearFocused = true; gearFocusedAt = SystemClock.uptimeMillis(); invalidate(); return true;
                 }
+                if (focus > 0) sound(Sfx.UP);
                 return move(-1);
             case KeyEvent.KEYCODE_DPAD_DOWN:
                 if (focus == items.size() - 1 && settingsAction != null) {   // wrap round to the gear
+                    sound(Sfx.DOWN);
                     gearFocused = true; gearFocusedAt = SystemClock.uptimeMillis(); invalidate(); return true;
                 }
+                if (focus < items.size() - 1) sound(Sfx.DOWN);
                 return move(1);
             case KeyEvent.KEYCODE_DPAD_LEFT: return true;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
@@ -756,6 +849,7 @@ final class OrbitMenuView extends View {
             case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_NUMPAD_ENTER:
             case KeyEvent.KEYCODE_BUTTON_A:
+                if (e.getRepeatCount() == 0) sound(Sfx.SELECT);
                 if (listener != null) listener.onSectorChosen(items.get(focus).name);
                 return true;
         }
