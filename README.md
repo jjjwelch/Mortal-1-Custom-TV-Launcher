@@ -4,15 +4,48 @@ A sci-fi **orbital command** home screen for the Mortal-1 (RK3518) Android TV bo
 [custom firmware](https://github.com/jjjwelch/Mortal-1-Android-TV-Box-RK3528-3518-Custom-FW).
 It is the box's only home screen: the firmware ships it in `/system/app` and removes Android TV Home.
 
-![Reticle portraits](docs/reticle_bodies_preview.png)
+**Related projects**
+- **[Mortal-1 Custom Firmware](https://github.com/jjjwelch/Mortal-1-Android-TV-Box-RK3528-3518-Custom-FW)**: the box's firmware, which has this launcher built in, along with the Settings theme, fixed volume and custom boot screen.
+- **[Mortal-1 Clean Firmware](https://github.com/jjjwelch/Mortal-1-Android-TV-Box-RK3528-3518-Clean-FW)**: the malware investigation and first clean-up of the box's stock firmware.
+
+## Screenshots
+
+Captured on the box at 1280×720.
+
+| | |
+| --- | --- |
+| ![Terra in the reticle](docs/screenshots/03.png) | ![Saturn in the reticle](docs/screenshots/17.png) |
+| ![Settings button selected](docs/screenshots/18.png) | ![See-through Settings](docs/screenshots/36.png) |
+| ![Music Apps grid](docs/screenshots/37.png) | ![A card glitching](docs/screenshots/38.png) |
+
+<details>
+<summary><b>All 38 screenshots</b> (the reticle cycling through every body, Settings and an app grid)</summary>
+
+<table>
+<tr><td align="center"><img src="docs/screenshots/01.png" width="300"><br><sub>01 · Reticle: Mercury</sub></td><td align="center"><img src="docs/screenshots/02.png" width="300"><br><sub>02 · Reticle: Venus</sub></td><td align="center"><img src="docs/screenshots/03.png" width="300"><br><sub>03 · Reticle: Terra</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/04.png" width="300"><br><sub>04 · Reticle: Luna</sub></td><td align="center"><img src="docs/screenshots/05.png" width="300"><br><sub>05 · Reticle: Mars</sub></td><td align="center"><img src="docs/screenshots/06.png" width="300"><br><sub>06 · Reticle: Phobos</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/07.png" width="300"><br><sub>07 · Reticle: Deimos</sub></td><td align="center"><img src="docs/screenshots/08.png" width="300"><br><sub>08 · Reticle: Ceres</sub></td><td align="center"><img src="docs/screenshots/09.png" width="300"><br><sub>09 · Reticle: Vesta</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/10.png" width="300"><br><sub>10 · Reticle: Pallas</sub></td><td align="center"><img src="docs/screenshots/11.png" width="300"><br><sub>11 · Reticle: Hygiea</sub></td><td align="center"><img src="docs/screenshots/12.png" width="300"><br><sub>12 · Reticle: Jupiter</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/13.png" width="300"><br><sub>13 · Reticle: Io</sub></td><td align="center"><img src="docs/screenshots/14.png" width="300"><br><sub>14 · Reticle: Europa</sub></td><td align="center"><img src="docs/screenshots/15.png" width="300"><br><sub>15 · Reticle: Ganymede</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/16.png" width="300"><br><sub>16 · Reticle: Callisto</sub></td><td align="center"><img src="docs/screenshots/17.png" width="300"><br><sub>17 · Reticle: Saturn</sub></td><td align="center"><img src="docs/screenshots/18.png" width="300"><br><sub>18 · Settings button selected: menu and reticle fade out</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/19.png" width="300"><br><sub>19 · Reticle: Titan</sub></td><td align="center"><img src="docs/screenshots/20.png" width="300"><br><sub>20 · Reticle: Rhea</sub></td><td align="center"><img src="docs/screenshots/21.png" width="300"><br><sub>21 · Reticle: Iapetus</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/22.png" width="300"><br><sub>22 · Reticle: Dione</sub></td><td align="center"><img src="docs/screenshots/23.png" width="300"><br><sub>23 · Reticle: Tethys</sub></td><td align="center"><img src="docs/screenshots/24.png" width="300"><br><sub>24 · Reticle: Uranus</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/25.png" width="300"><br><sub>25 · Reticle: Titania</sub></td><td align="center"><img src="docs/screenshots/26.png" width="300"><br><sub>26 · Reticle: Oberon</sub></td><td align="center"><img src="docs/screenshots/27.png" width="300"><br><sub>27 · Reticle: Umbriel</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/28.png" width="300"><br><sub>28 · Reticle: Ariel</sub></td><td align="center"><img src="docs/screenshots/29.png" width="300"><br><sub>29 · Reticle: Miranda</sub></td><td align="center"><img src="docs/screenshots/30.png" width="300"><br><sub>30 · Reticle: Neptune</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/31.png" width="300"><br><sub>31 · Reticle: Triton</sub></td><td align="center"><img src="docs/screenshots/32.png" width="300"><br><sub>32 · Reticle: Proteus</sub></td><td align="center"><img src="docs/screenshots/33.png" width="300"><br><sub>33 · Reticle: Pluto</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/34.png" width="300"><br><sub>34 · Reticle: Charon</sub></td><td align="center"><img src="docs/screenshots/35.png" width="300"><br><sub>35 · Reticle: Eris</sub></td><td align="center"><img src="docs/screenshots/36.png" width="300"><br><sub>36 · Android TV Settings with the see-through theme</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/37.png" width="300"><br><sub>37 · Music Apps grid</sub></td><td align="center"><img src="docs/screenshots/38.png" width="300"><br><sub>38 · Music Apps grid: focused card glitching</sub></td></tr>
+</table>
+
+The portrait art on its own, rendered on a PC: [`docs/reticle_bodies_preview.png`](docs/reticle_bodies_preview.png).
+</details>
 
 ## The home screen
 
 ### Orbit menu
 - The edge of a **sun** sits on the left. The menu arc runs just outside its glow and carries three
   sectors: **Video Apps**, **Music Apps** and **All Apps**.
-- **▲ / ▼** turns the arc. Scrolling wraps around: past the top item you reach the Settings button,
-  and one more press jumps to the bottom of the list (and the other way round).
+- **▲ / ▼** turns the arc. Scrolling wraps around through the two corner buttons (see HUD).
 - **OK** or **▶** opens the selected sector.
 - The selected sector's glyph and name play a short glitch burst (red/cyan split, slice offsets).
 - A connector line runs from the selected item to the **reticle**, which shows the sector's name and
@@ -46,14 +79,20 @@ It is the box's only home screen: the firmware ships it in `/system/app` and rem
 ### HUD
 - 12-hour clock and date ("Wednesday December 2 2026") at the top.
 - A network symbol left of the clock: a Wi-Fi fan with 0–3 lit arcs for signal strength, an
-  Ethernet port when wired, or a crossed-out fan when offline (checked every 3 seconds).
+  Ethernet port when wired, or a crossed-out fan when offline.
+- A Bluetooth symbol left of that, the same size, shown only while a Bluetooth device (remote,
+  keyboard, gamepad, headphones, speaker) is connected. Both are checked every 3 seconds.
 - Live CPU temperature and free memory at the bottom right.
 - A thin frame 1 px inside the screen edge.
-- A **Settings** button (gear) in the top-right corner, reached with ▲ from the top sector. It
-  glitches while selected and opens Android TV Settings.
+- Two corner buttons in the top-right, which glitch while selected:
+  - **Settings** (gear) opens Android TV Settings.
+  - **Sound** (speaker), under the gear, turns the interface sounds on or off. The choice is saved.
+- ▲▼ runs in one loop: the sectors, then the gear, then the sound button, then back to the first
+  sector (the reverse going up). So ▲ from the top sector lands on the sound button, and ▼ from
+  the bottom sector lands on the gear.
 
 ### See-through overlays
-While the Settings button is selected, or Settings or an app grid is open, the selector, reticle and
+While a corner button is selected, or Settings or an app grid is open, the selector, reticle and
 readouts fade out. The solar system keeps moving behind a see-through navy panel.
 
 ### Screensaver (burn-in protection)
@@ -69,11 +108,12 @@ readouts fade out. The solar system keeps moving behind a see-through navy panel
 
 | Sound | When |
 | --- | --- |
-| `sfx_up` / `sfx_down` | ▲ / ▼ on the orbit menu (including the Settings button) |
+| `sfx_up` / `sfx_down` | ▲ / ▼ on the orbit menu (including the corner buttons) |
 | `sfx_cursor` | Moving in any other menu: app grids, moving a card, the app options dialog |
 | `sfx_select` | OK / Enter |
 | `sfx_back` | Back, when it closes a grid, ends a move or closes the dialog |
 
+- Turn them on or off with the sound button under the Settings gear.
 - The sounds live in `app/src/main/res/raw` as OGG Vorbis (converted from the original MP3s, which
   removes the MP3 encoder's silent lead-in).
 - They're preloaded into a `SoundPool` (`Sfx.java`) so they start the instant a key is pressed.
@@ -136,9 +176,19 @@ Notifications are silenced and hidden separately by the firmware: Do Not Disturb
 > Every overlay must be listed in `/product/overlay/config/config.xml`. Once that file exists,
 > Android disables any preinstalled static overlay it doesn't list.
 
+## Other devices
+
+The launcher itself runs on any Android 9 or newer device; nothing in it is tied to this box.
+- It's built for a TV remote (D-pad), not touch.
+- Without the Glitch Reflections TV icon pack, every app gets the generated glitch art.
+- Core temperature is left out if the device doesn't report it at the usual place.
+- Pick it as the home screen in the device's settings.
+- The Settings theme and the system tweaks only apply to the Mortal-1 custom firmware: they're
+  preinstalled overlays matched to this box's Settings app.
+
 ## Code
 
-Plain Java and Views, no Compose. minSdk 28, targetSdk 34, armeabi-v7a.
+Plain Java and Views, no Compose. minSdk 28, targetSdk 34. No native code, so it runs on any CPU.
 
 | File | What it does |
 | --- | --- |
@@ -170,7 +220,7 @@ Run these from the platform-tools folder with the box reachable over network ADB
 
 | Script | What it does |
 | --- | --- |
-| `tv_launcher_install.bat` | Downloads the latest build (and the icon pack if missing), checks its SHA-256, installs it and makes it HOME |
+| `tv_launcher_install.bat` | Downloads the latest build (and the icon pack if missing), checks its SHA-256, installs it, grants Bluetooth access for the Bluetooth symbol, turns off Android's focus clicks and makes it HOME |
 | `tv_launcher_restore.bat` | Switches HOME back to Android TV Home (stock firmware only) |
 | `tv_home_fix.bat` | Forces the launcher to be HOME and logs each step |
 | `tv_only_home.bat` | Removes Android TV Home and the vendor Apps drawer so this launcher is the only home screen |
