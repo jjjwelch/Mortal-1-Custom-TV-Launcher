@@ -116,6 +116,17 @@ public final class LauncherActivity extends Activity {
         else registerReceiver(packagesChanged, f);
 
         reload();
+        askBluetoothOnce();
+    }
+
+    /** Android 12+: the Bluetooth symbol needs BLUETOOTH_CONNECT. Ask once; the installer grants it on the box. */
+    private void askBluetoothOnce() {
+        if (android.os.Build.VERSION.SDK_INT < 31) return;
+        if (checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        android.content.SharedPreferences sp = getSharedPreferences("sfx", MODE_PRIVATE);
+        if (sp.getBoolean("askedBt", false)) return;
+        sp.edit().putBoolean("askedBt", true).apply();
+        requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT}, 1);
     }
 
     @Override protected void onDestroy() {

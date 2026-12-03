@@ -48,6 +48,8 @@ if errorlevel 1 (
   adb.exe -s %IP% install "%DL%\Mortal1-Launcher.apk" || goto :fail
 )
 echo.
+rem lets the launcher show the Bluetooth symbol while a device is connected
+adb.exe -s %IP% shell pm grant dev.mortal1.launcher android.permission.BLUETOOTH_CONNECT 2>nul
 echo === Making it the HOME screen ===
 adb.exe -s %IP% shell cmd role add-role-holder --user 0 android.app.role.HOME dev.mortal1.launcher
 adb.exe -s %IP% shell cmd package set-home-activity --user 0 dev.mortal1.launcher/.LauncherActivity

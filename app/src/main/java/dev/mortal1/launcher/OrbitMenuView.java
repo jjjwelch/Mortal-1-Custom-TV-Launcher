@@ -13,6 +13,11 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.SystemClock;
+import android.Manifest;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.BluetoothProfile;
+import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -216,6 +221,11 @@ final class OrbitMenuView extends View {
     private Runnable settingsAction;
     private boolean gearFocused;
     private long gearFocusedAt;
+    // Sound button under the gear: turns the interface sounds on/off. Corner loop going down:
+    // ... ALL APPS -> gear -> sound -> first sector (and the reverse going up).
+    private boolean soundFocused;
+    private long soundFocusedAt;
+    private boolean cornerFocused() { return gearFocused || soundFocused; }
     void setSettingsAction(Runnable r) { settingsAction = r; }
     private Sfx sfx;
     void setSfx(Sfx s) { sfx = s; }
@@ -225,6 +235,7 @@ final class OrbitMenuView extends View {
     private static final int NET_NONE = -1, NET_ETHERNET = -2;
     private int netState = NET_NONE;                     // NET_NONE, NET_ETHERNET, or Wi-Fi level 0..3
     private long netAt = 0;
+    private boolean btConnected;
 
     void setSectors(List<String> names, List<Integer> counts) {
         String focused = items.isEmpty() ? null : items.get(focus).name;
@@ -378,10 +389,10 @@ final class OrbitMenuView extends View {
 
         drawOrbits(c, w, h, t);
         // menu + reticle fade out while the gear is selected or Settings is open over us
-        float fadeTarget = (gearFocused || backgrounded || menuHidden) ? 0f : 1f;
+        float fadeTarget = (cornerFocused() || backgrounded || menuHidden) ? 0f : 1f;
         menuFade += (fadeTarget - menuFade) * 0.25f;
         if (Math.abs(fadeTarget - menuFade) < 0.01f) menuFade = fadeTarget;
-        float uiTarget = (gearFocused || backgrounded || menuHidden) ? 0f : still;
+        float uiTarget = (cornerFocused() || backgrounded || menuHidden) ? 0f : still;
         uiAlpha += (uiTarget - uiAlpha) * 0.25f;
         if (Math.abs(uiTarget - uiAlpha) < 0.01f) uiAlpha = uiTarget;
         if (uiAlpha > 0f) {
@@ -439,7 +450,7 @@ final class OrbitMenuView extends View {
             if (Math.abs(a) > 0.78) continue;
             float fade = (float) Math.max(0, 1 - Math.pow(Math.abs(a) / 0.78, 2.2));
             float x = (float) (pcx + Math.cos(a) * R), y = (float) (pcy + Math.sin(a) * R);
-            boolean f = i == focus && !gearFocused;
+            boolean f = i == focus && !cornerFocused();
             Item it = items.get(i);
             int alpha = (int) (255 * fade);
 
@@ -628,7 +639,7 @@ final class OrbitMenuView extends View {
         // top-right corner: settings gear in the corner, clock to its left, date under the clock
         long now = System.currentTimeMillis();
         if (now - telemetryAt > 3000) { telemetry = readTelemetry(); telemetryAt = now; }
-        if (now - netAt > 3000) { netState = readNetwork(); netAt = now; }
+        if (now - netAt > 3000) { netState = readNetwork(); btConnected = readBluetooth(); netAt = now; }
         float gx = w - h * 0.06f, gy = h * 0.0625f;
         float rx = settingsAction != null ? gx - h * 0.054f : w - h * 0.05f;
         float clockBase = h * 0.069f;
@@ -649,9 +660,16 @@ final class OrbitMenuView extends View {
             String hm = clock12.format(nowD);
             float clockRight = rx - mono.measureText(ap) - h * 0.012f;
             c.drawText(hm, clockRight, clockBase, text);
-            drawNetwork(c, clockRight - text.measureText(hm) - h * 0.03f, clockBase, h);
+            float nx = clockRight - text.measureText(hm) - h * 0.026f;
+            drawNetwork(c, nx, clockBase, h);
+            if (btConnected) drawBluetooth(c, nx - h * 0.04f, clockBase, h);
         }
-        if (settingsAction != null) drawGear(c, gx, gy, h, t);
+        if (settingsAction != null) {
+            drawCornerButton(c, gx, gy, h, gearFocused, gearFocusedAt, "System", "SETTINGS");
+            boolean on = sfx == null || sfx.isEnabled();
+            drawCornerButton(c, gx, h * 0.17f, h, soundFocused, soundFocusedAt,
+                    on ? "SoundOn" : "SoundOff", on ? "SOUND ON" : "SOUND OFF");
+        }
         mono.setTextAlign(Paint.Align.RIGHT);
         mono.setTextSize(h * 0.019f);
         mono.setColor(ORANGE);
@@ -665,24 +683,26 @@ final class OrbitMenuView extends View {
     }
 
     /**
-     * Settings button: a gear in a disc. Focused, it gets a glowing cyan ring, a SETTINGS caption and
-     * the launcher's glitch: a burst of red/cyan split copies jittering for ~0.5 s, then a 2 s hold.
+     * Corner buttons (Settings gear, sound on/off): a glyph in a disc. Focused, it gets a glowing cyan
+     * ring, a caption and the launcher's glitch: a burst of red/cyan split copies for ~0.5 s, then a 2 s hold.
      */
-    private void drawGear(Canvas c, float x, float y, int h, float t) {
+    private void drawCornerButton(Canvas c, float x, float y, int h, boolean focused, long focusedAt,
+                                  String glyph, String caption) {
         float r = h * 0.03f;
+        float t = (SystemClock.uptimeMillis() - focusedAt) / 1000f;
         p.setShader(null);
         p.setStyle(Paint.Style.FILL);
-        p.setColor(gearFocused ? 0xE6061620 : 0x99061620);
+        p.setColor(focused ? 0xE6061620 : 0x99061620);
         c.drawCircle(x, y, r, p);
-        if (!gearFocused) {
+        if (!focused) {
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.3f * dp);
             p.setColor(0xAA9FE9FF);
             c.drawCircle(x, y, r, p);
-            Glyphs.draw(c, "System", x, y, r * 0.6f, 0xCC8CE1F0, 1.6f * dp, p, path, rect);
+            Glyphs.draw(c, glyph, x, y, r * 0.6f, 0xCC8CE1F0, 1.6f * dp, p, path, rect);
             return;
         }
-        long since = SystemClock.uptimeMillis() - gearFocusedAt;
+        long since = SystemClock.uptimeMillis() - focusedAt;
         boolean burst = since % 2520 < 520;
         if (burst) {
             float j = 5 * dp;
@@ -691,10 +711,12 @@ final class OrbitMenuView extends View {
             p.setStrokeWidth(2f * dp);
             p.setColor(0xB3FF2E55);
             c.drawCircle(x + dx1, y, r, p);
-            Glyphs.draw(c, "System", x + dx1, y + (rnd.nextFloat() - 0.5f) * 2 * dp, r * 0.6f, 0xB3FF2E55, 1.8f * dp, p, path, rect);
+            Glyphs.draw(c, glyph, x + dx1, y + (rnd.nextFloat() - 0.5f) * 2 * dp, r * 0.6f, 0xB3FF2E55, 1.8f * dp, p, path, rect);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(2f * dp);
             p.setColor(0xB32EF2FF);
             c.drawCircle(x + dx2, y, r, p);
-            Glyphs.draw(c, "System", x + dx2, y + (rnd.nextFloat() - 0.5f) * 2 * dp, r * 0.6f, 0xB32EF2FF, 1.8f * dp, p, path, rect);
+            Glyphs.draw(c, glyph, x + dx2, y + (rnd.nextFloat() - 0.5f) * 2 * dp, r * 0.6f, 0xB32EF2FF, 1.8f * dp, p, path, rect);
         }
         glow.setColor(0x443FF7FF);
         glow.setStrokeWidth(7 * dp);
@@ -708,11 +730,11 @@ final class OrbitMenuView extends View {
         c.drawArc(rect, rot, 50, false, p);
         c.drawArc(rect, rot + 180, 50, false, p);
         float ox = burst && rnd.nextInt(3) == 0 ? (rnd.nextFloat() - 0.5f) * 4 * dp : 0;
-        Glyphs.draw(c, "System", x + ox, y, r * 0.6f, Color.WHITE, 1.8f * dp, p, path, rect);
+        Glyphs.draw(c, glyph, x + ox, y, r * 0.6f, Color.WHITE, 1.8f * dp, p, path, rect);
         mono.setTextAlign(Paint.Align.CENTER);
         mono.setTextSize(h * 0.016f);
         mono.setColor(CYAN);
-        c.drawText("SETTINGS", x + ox, y + r * 1.35f + h * 0.025f, mono);
+        c.drawText(caption, x + ox, y + r * 1.35f + h * 0.025f, mono);
     }
 
     /** Wi-Fi level 0..3, NET_ETHERNET, or NET_NONE when there's no connection. */
@@ -737,7 +759,8 @@ final class OrbitMenuView extends View {
 
     /** Network symbol, centred on x, sitting on the clock's baseline. */
     private void drawNetwork(Canvas c, float x, float base, int h) {
-        float s = h * 0.034f;                            // symbol height, about the clock's cap height
+        float s = h * 0.0272f;                           // symbol height (80% of the clock's cap height)
+        float k = 0.8f;                                  // line weights scaled to match
         final int on = CYAN, off = 0x403FC8E0;
         p.setShader(null);
         p.setStrokeCap(Paint.Cap.ROUND);
@@ -745,7 +768,7 @@ final class OrbitMenuView extends View {
             // a port: square outline with a tab on top and three pins
             float half = s * 0.42f, top = base - s * 0.78f, bot = base;
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(1.8f * dp);
+            p.setStrokeWidth(1.8f * k * dp);
             p.setColor(on);
             path.reset();
             path.moveTo(x - half, bot);
@@ -768,9 +791,9 @@ final class OrbitMenuView extends View {
         boolean connected = netState >= 0;
         p.setStyle(Paint.Style.FILL);
         p.setColor(connected ? on : off);
-        c.drawCircle(x, cy, 1.9f * dp, p);
+        c.drawCircle(x, cy, 1.9f * k * dp, p);
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(2f * dp);
+        p.setStrokeWidth(2f * k * dp);
         for (int i = 1; i <= 3; i++) {
             float r = s * (0.32f * i);
             rect.set(x - r, cy - r, x + r, cy + r);
@@ -779,10 +802,51 @@ final class OrbitMenuView extends View {
         }
         if (!connected) {                                // crossed out
             p.setColor(ORANGE);
-            p.setStrokeWidth(1.8f * dp);
+            p.setStrokeWidth(1.8f * k * dp);
             c.drawLine(x - s * 0.5f, cy - s * 0.95f, x + s * 0.5f, cy + s * 0.05f, p);
         }
         p.setStrokeCap(Paint.Cap.BUTT);
+    }
+
+    /** True when any Bluetooth device (remote, keyboard, headphones, speaker...) is connected. */
+    @android.annotation.SuppressLint("MissingPermission")    // checked just below
+    private boolean readBluetooth() {
+        try {
+            Context ctx = getContext();
+            if (android.os.Build.VERSION.SDK_INT >= 31
+                    && ctx.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED)
+                return false;
+            BluetoothManager bm = (BluetoothManager) ctx.getSystemService(Context.BLUETOOTH_SERVICE);
+            BluetoothAdapter a = bm == null ? null : bm.getAdapter();
+            if (a == null || !a.isEnabled()) return false;
+            // headset 1, A2DP 2, HID host 4 (remotes, keyboards, gamepads), hearing aid 21, LE audio 22
+            for (int prof : new int[]{1, 2, 4, 21, 22})
+                if (a.getProfileConnectionState(prof) == BluetoothProfile.STATE_CONNECTED) return true;
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    /** Bluetooth rune, same height as the network symbol, centred on x, sitting on the clock's baseline. */
+    private void drawBluetooth(Canvas c, float x, float base, int h) {
+        float s = h * 0.0272f, k = 0.8f;
+        float top = base - s * 0.98f, bot = base + s * 0.02f, mid = (top + bot) / 2f, half = (bot - top) / 2f;
+        float wx = half * 0.5f;
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setStrokeWidth(1.8f * k * dp);
+        p.setColor(CYAN);
+        path.reset();
+        path.moveTo(x - wx, mid - half * 0.5f);
+        path.lineTo(x + wx, mid + half * 0.5f);
+        path.lineTo(x, bot);
+        path.lineTo(x, top);
+        path.lineTo(x + wx, mid - half * 0.5f);
+        path.lineTo(x - wx, mid + half * 0.5f);
+        c.drawPath(path, p);
+        p.setStrokeCap(Paint.Cap.BUTT);
+        p.setStrokeJoin(Paint.Join.MITER);
     }
 
     /** CPU temperature and free memory; anything unreadable is simply left out. */
@@ -803,55 +867,69 @@ final class OrbitMenuView extends View {
 
     // ------------------------------------------------------------------ input
 
+    private static boolean isOk(int keyCode) {
+        return keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER
+                || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER || keyCode == KeyEvent.KEYCODE_BUTTON_A;
+    }
+
+    private void focusCorner(boolean gear, boolean sound) {
+        long now = SystemClock.uptimeMillis();
+        if (gear && !gearFocused) gearFocusedAt = now;
+        if (sound && !soundFocused) soundFocusedAt = now;
+        gearFocused = gear;
+        soundFocused = sound;
+        focusChangedAt = now;
+        invalidate();
+    }
+
+    /**
+     * ▲▼ loop: sectors top to bottom, then the gear, then the sound button, then back to the first
+     * sector (reverse going up). OK on the gear opens Settings; OK on the sound button toggles sounds.
+     */
     @Override public boolean onKeyDown(int keyCode, KeyEvent e) {
         poke();
         if (items.isEmpty()) return super.onKeyDown(keyCode, e);
+        boolean up = keyCode == KeyEvent.KEYCODE_DPAD_UP, down = keyCode == KeyEvent.KEYCODE_DPAD_DOWN;
+        boolean ok = isOk(keyCode) && e.getRepeatCount() == 0;
+        boolean side = keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT;
         if (gearFocused) {
-            switch (keyCode) {
-                case KeyEvent.KEYCODE_DPAD_DOWN:
-                    sound(Sfx.DOWN);
-                    gearFocused = false; focusChangedAt = SystemClock.uptimeMillis(); invalidate(); return true;
-                case KeyEvent.KEYCODE_DPAD_CENTER:
-                case KeyEvent.KEYCODE_ENTER:
-                case KeyEvent.KEYCODE_NUMPAD_ENTER:
-                case KeyEvent.KEYCODE_BUTTON_A:
-                    if (e.getRepeatCount() == 0) sound(Sfx.SELECT);
-                    if (settingsAction != null) settingsAction.run(); return true;
-                case KeyEvent.KEYCODE_DPAD_UP:                  // wrap round to the bottom of the list
-                    sound(Sfx.UP);
-                    gearFocused = false;
-                    jumpTo(items.size() - 1);
-                    return true;
-                case KeyEvent.KEYCODE_DPAD_LEFT:
-                case KeyEvent.KEYCODE_DPAD_RIGHT:
-                    return true;
-            }
+            if (down) { sound(Sfx.DOWN); focusCorner(false, true); return true; }
+            if (up) { sound(Sfx.UP); focusCorner(false, false); jumpTo(items.size() - 1); return true; }
+            if (ok) { sound(Sfx.SELECT); if (settingsAction != null) settingsAction.run(); return true; }
+            if (side || isOk(keyCode)) return true;
             return super.onKeyDown(keyCode, e);
         }
-        switch (keyCode) {
-            case KeyEvent.KEYCODE_DPAD_UP:
-                if (focus == 0 && settingsAction != null) {
-                    sound(Sfx.UP);
-                    gearFocused = true; gearFocusedAt = SystemClock.uptimeMillis(); invalidate(); return true;
-                }
-                if (focus > 0) sound(Sfx.UP);
-                return move(-1);
-            case KeyEvent.KEYCODE_DPAD_DOWN:
-                if (focus == items.size() - 1 && settingsAction != null) {   // wrap round to the gear
-                    sound(Sfx.DOWN);
-                    gearFocused = true; gearFocusedAt = SystemClock.uptimeMillis(); invalidate(); return true;
-                }
-                if (focus < items.size() - 1) sound(Sfx.DOWN);
-                return move(1);
-            case KeyEvent.KEYCODE_DPAD_LEFT: return true;
-            case KeyEvent.KEYCODE_DPAD_RIGHT:
-            case KeyEvent.KEYCODE_DPAD_CENTER:
-            case KeyEvent.KEYCODE_ENTER:
-            case KeyEvent.KEYCODE_NUMPAD_ENTER:
-            case KeyEvent.KEYCODE_BUTTON_A:
-                if (e.getRepeatCount() == 0) sound(Sfx.SELECT);
-                if (listener != null) listener.onSectorChosen(items.get(focus).name);
+        if (soundFocused) {
+            if (up) { sound(Sfx.UP); focusCorner(true, false); return true; }
+            if (down) { sound(Sfx.DOWN); focusCorner(false, false); jumpTo(0); return true; }
+            if (ok) {
+                if (sfx != null) sfx.setEnabled(!sfx.isEnabled());
+                sound(Sfx.SELECT);                       // heard only when sounds were just turned on
+                soundFocusedAt = SystemClock.uptimeMillis();   // replay the glitch as confirmation
+                invalidate();
                 return true;
+            }
+            if (side || isOk(keyCode)) return true;
+            return super.onKeyDown(keyCode, e);
+        }
+        boolean corner = settingsAction != null;
+        if (up) {
+            if (focus == 0 && corner) { sound(Sfx.UP); focusCorner(false, true); return true; }
+            if (focus > 0) sound(Sfx.UP);
+            return move(-1);
+        }
+        if (down) {
+            if (focus == items.size() - 1 && corner) { sound(Sfx.DOWN); focusCorner(true, false); return true; }
+            if (focus < items.size() - 1) sound(Sfx.DOWN);
+            return move(1);
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) return true;
+        if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || isOk(keyCode)) {
+            if (e.getRepeatCount() == 0) {
+                sound(Sfx.SELECT);
+                if (listener != null) listener.onSectorChosen(items.get(focus).name);
+            }
+            return true;
         }
         return super.onKeyDown(keyCode, e);
     }

@@ -120,6 +120,31 @@ final class Glyphs {
                 }
                 return;
             }
+            case "SoundOn":
+            case "SoundOff": {                                     // speaker, with waves or a cross
+                float bx = x - s * 0.35f;
+                path.moveTo(bx - s * 0.55f, y - s * 0.28f);
+                path.lineTo(bx - s * 0.2f, y - s * 0.28f);
+                path.lineTo(bx + s * 0.25f, y - s * 0.7f);
+                path.lineTo(bx + s * 0.25f, y + s * 0.7f);
+                path.lineTo(bx - s * 0.2f, y + s * 0.28f);
+                path.lineTo(bx - s * 0.55f, y + s * 0.28f);
+                path.close();
+                c.drawPath(path, p);
+                float wx = x + s * 0.2f;
+                if (sector.equals("SoundOn")) {
+                    for (int i = 1; i <= 2; i++) {
+                        float rr = s * 0.32f * i;
+                        r.set(wx - rr, y - rr, wx + rr, y + rr);
+                        c.drawArc(r, -45, 90, false, p);
+                    }
+                } else {
+                    float cx = x + s * 0.55f, d = s * 0.3f;
+                    c.drawLine(cx - d, y - d, cx + d, y + d, p);
+                    c.drawLine(cx - d, y + d, cx + d, y - d, p);
+                }
+                return;
+            }
             default:                                               // four-point star
                 path.moveTo(x, y - s); path.quadTo(x, y, x + s, y); path.quadTo(x, y, x, y + s);
                 path.quadTo(x, y, x - s, y); path.quadTo(x, y, x, y - s); path.close();
