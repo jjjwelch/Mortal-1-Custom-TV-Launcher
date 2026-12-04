@@ -1,6 +1,6 @@
 # Mortal-1 Custom TV Launcher
 
-A sci-fi **orbital command** home screen for the Mortal-1 (RK3518) Android TV box running the
+A solar system home screen for the Mortal-1 (RK3518) Android TV box running the
 [custom firmware](https://github.com/jjjwelch/Mortal-1-Android-TV-Box-RK3528-3518-Custom-FW).
 It is the box's only home screen: the firmware ships it in `/system/app` and removes Android TV Home.
 
@@ -48,8 +48,7 @@ The portrait art on its own, rendered on a PC: [`docs/reticle_bodies_preview.png
 - **▲ / ▼** turns the arc. Scrolling wraps around through the two corner buttons (see HUD).
 - **OK** or **▶** opens the selected sector.
 - The selected sector's glyph and name play a short glitch burst (red/cyan split, slice offsets).
-- A connector line runs from the selected item to the **reticle**, which shows the sector's name and
-  app count in cyan.
+- A connector line runs from the selected item to the **reticle**, which shows the sector's name.
 
 ### Reticle portraits
 - Behind the sector name, the reticle shows a translucent portrait of a planet, moon or dwarf planet,
@@ -67,8 +66,7 @@ The portrait art on its own, rendered on a PC: [`docs/reticle_bodies_preview.png
   graphics classes).
 
 ### Solar system
-- Mercury's orbit is the outer guide ring of the menu. Venus through Pluto each travel their own ring
-  with their main moons.
+- Mercury through Pluto each travel their own ring with their main moons.
 - Orbit distances, planet and moon sizes and orbital speeds come from real data, compressed evenly
   so everything fits the screen (`SolarSystem.java`).
 - Saturn has rings and Jupiter has bands; Pluto and Charon circle their shared barycentre.
@@ -142,7 +140,6 @@ readouts fade out. The solar system keeps moving behind a see-through navy panel
   their categories. No artwork is copied into this app.
 - Apps the pack doesn't cover get generated art in the same style: their own icon and name, a
   red/cyan channel split and a faded reflection, with a short interference burst when focused.
-- Glitch Reflections itself gets a generated G//R logo.
 
 ## Settings theme
 
@@ -226,12 +223,3 @@ Run these from the platform-tools folder with the box reachable over network ADB
 | `tv_only_home.bat` | Removes Android TV Home and the vendor Apps drawer so this launcher is the only home screen |
 | `tv_settings_theme.bat` | Installs the Settings theme overlay and switches it on (for boxes without it in the firmware) |
 | `tv_12hour.bat` | Switches the box to 12-hour time |
-
-## Roadmap
-
-- [x] HUD readouts (CPU temperature, free memory)
-- [x] Your own Video/Music groups and app order
-- [x] Screensaver with burn-in protection
-- [x] Themed, see-through Settings
-- [x] Wi-Fi readout
-- [x] Sound effects
