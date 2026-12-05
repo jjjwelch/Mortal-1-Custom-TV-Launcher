@@ -5,7 +5,7 @@ A solar system home screen for the Mortal-1 (RK3518) Android TV box running the
 It is the box's only home screen: the firmware ships it in `/system/app` and removes Android TV Home.
 
 **Related projects**
-- **[Mortal-1 Custom Firmware](https://github.com/jjjwelch/Mortal-1-Android-TV-Box-RK3528-3518-Custom-FW)**: the box's firmware, which has this launcher built in, along with the Settings theme, fixed volume and custom boot screen.
+- **[Mortal-1 Custom Firmware](https://github.com/jjjwelch/Mortal-1-Android-TV-Box-RK3528-3518-Custom-FW)**: the box's firmware, which has this launcher built in, along with the Settings theme, fixed volume, sleep and custom boot screen.
 - **[Mortal-1 Clean Firmware](https://github.com/jjjwelch/Mortal-1-Android-TV-Box-RK3528-3518-Clean-FW)**: the malware investigation and first clean-up of the box's stock firmware.
 
 ## Screenshots
