@@ -17,7 +17,7 @@ final class Sfx {
     private static final int[] RES = {R.raw.sfx_up, R.raw.sfx_down, R.raw.sfx_cursor, R.raw.sfx_select, R.raw.sfx_back};
     static final int LEVELS = 3;
     // perceived loudness roughly doubles per step
-    private static final float[] VOLUME = {0f, 0.25f, 0.5f, 1f};
+    private static final float[] VOLUME = {0f, 0.125f, 0.25f, 0.5f};
     private static final long MIN_GAP_MS = 45;        // holding a direction key repeats ~20/s; don't stack sounds
 
     private final SoundPool pool;
