@@ -84,7 +84,9 @@ The portrait art on its own, rendered on a PC: [`docs/reticle_bodies_preview.png
 - A thin frame 1 px inside the screen edge.
 - Two corner buttons in the top-right, which glitch while selected:
   - **Settings** (gear) opens Android TV Settings.
-  - **Sound** (speaker), under the gear, turns the interface sounds on or off. The choice is saved.
+  - **Sound** (speaker), under the gear, sets the interface sound volume. Each press steps
+    low → medium → high → off; the speaker shows 1–3 waves for the level, or a cross when off.
+    The choice is saved.
 - ▲▼ runs in one loop: the sectors, then the gear, then the sound button, then back to the first
   sector (the reverse going up). So ▲ from the top sector lands on the sound button, and ▼ from
   the bottom sector lands on the gear.
@@ -117,7 +119,7 @@ the box, so pressing OK to wake doesn't launch anything.
 | `sfx_select` | OK / Enter |
 | `sfx_back` | Back, when it closes a grid, ends a move or closes the dialog |
 
-- Turn them on or off with the sound button under the Settings gear.
+- Set the volume with the sound button under the Settings gear: low, medium, high or off.
 - The sounds live in `app/src/main/res/raw` as OGG Vorbis (converted from the original MP3s, which
   removes the MP3 encoder's silent lead-in).
 - They're preloaded into a `SoundPool` (`Sfx.java`) so they start the instant a key is pressed.

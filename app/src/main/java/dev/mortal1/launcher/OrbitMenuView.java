@@ -666,9 +666,9 @@ final class OrbitMenuView extends View {
         }
         if (settingsAction != null) {
             drawCornerButton(c, gx, gy, h, gearFocused, gearFocusedAt, "System", "SETTINGS");
-            boolean on = sfx == null || sfx.isEnabled();
+            int lv = sfx == null ? Sfx.LEVELS : sfx.level();
             drawCornerButton(c, gx, h * 0.17f, h, soundFocused, soundFocusedAt,
-                    on ? "SoundOn" : "SoundOff", on ? "SOUND ON" : "SOUND OFF");
+                    lv > 0 ? "Sound" + lv : "SoundOff", lv > 0 ? "SOUND " + lv : "SOUND OFF");
         }
         mono.setTextAlign(Paint.Align.RIGHT);
         mono.setTextSize(h * 0.019f);
@@ -903,8 +903,8 @@ final class OrbitMenuView extends View {
             if (up) { sound(Sfx.UP); focusCorner(true, false); return true; }
             if (down) { sound(Sfx.DOWN); focusCorner(false, false); jumpTo(0); return true; }
             if (ok) {
-                if (sfx != null) sfx.setEnabled(!sfx.isEnabled());
-                sound(Sfx.SELECT);                       // heard only when sounds were just turned on
+                if (sfx != null) sfx.stepLevel();           // off -> 1 -> 2 -> 3 -> off
+                sound(Sfx.SELECT);                       // previews the new volume (silent when off)
                 soundFocusedAt = SystemClock.uptimeMillis();   // replay the glitch as confirmation
                 invalidate();
                 return true;
