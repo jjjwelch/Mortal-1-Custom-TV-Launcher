@@ -131,7 +131,8 @@ the box, so pressing OK to wake doesn't launch anything.
   Android TV Settings is on screen, at the same sound level. It only listens and never consumes a
   key. Android's own system sounds aren't used: their volume is fixed at boot, so they couldn't
   follow the speaker button. `tv_launcher_install.bat` turns the service on and Android's own focus
-  clicks off.
+  clicks off, and grants the launcher `WRITE_SECURE_SETTINGS` so it can switch the service back on
+  by itself whenever it starts (Android can drop it from the enabled list on an update).
 
 ## App grids
 

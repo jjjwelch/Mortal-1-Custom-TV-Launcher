@@ -143,6 +143,7 @@ public final class LauncherActivity extends Activity {
 
         reload();
         askBluetoothOnce();
+        SettingsSounds.ensureEnabled(this);
     }
 
     /** Android 12+: the Bluetooth symbol needs BLUETOOTH_CONNECT. Ask once; the installer grants it on the box. */

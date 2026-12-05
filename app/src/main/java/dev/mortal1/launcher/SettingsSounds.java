@@ -17,8 +17,9 @@ import android.view.accessibility.AccessibilityEvent;
  *   - cursor: the highlight moved after an arrow press
  *   - select: OK / Enter
  *   - back:   Back
- * Turned on by tv_launcher_install.bat and the firmware updater
- * (Settings > Accessibility > Solaros menu sounds).
+ * Shown as Settings > Accessibility > Solaros menu sounds. The launcher turns it on whenever it
+ * starts (ensureEnabled), using WRITE_SECURE_SETTINGS granted by tv_launcher_install.bat, because
+ * Android can drop it from the enabled list when the launcher is updated.
  */
 public class SettingsSounds extends AccessibilityService {
     static final String SETTINGS = "com.android.tv.settings";
@@ -29,14 +30,12 @@ public class SettingsSounds extends AccessibilityService {
     private long arrowAt;
 
     @Override protected void onServiceConnected() {
-        Log.i(TAG, "connected, info=" + getServiceInfo());
+        Log.i(TAG, "connected");
         if (sfx == null) sfx = new Sfx(this);
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         CharSequence pkg = e.getPackageName();
-        Log.d(TAG, "event " + AccessibilityEvent.eventTypeToString(e.getEventType()) + " pkg=" + pkg
-                + " class=" + e.getClassName());
         if (pkg == null) return;
         switch (e.getEventType()) {
             case AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED:
@@ -57,7 +56,6 @@ public class SettingsSounds extends AccessibilityService {
     }
 
     @Override protected boolean onKeyEvent(KeyEvent k) {
-        Log.d(TAG, "key " + KeyEvent.keyCodeToString(k.getKeyCode()) + " action=" + k.getAction() + " inSettings=" + inSettings);
         if (!inSettings || k.getAction() != KeyEvent.ACTION_DOWN) return false;
         switch (k.getKeyCode()) {
             case KeyEvent.KEYCODE_DPAD_UP:
@@ -79,8 +77,30 @@ public class SettingsSounds extends AccessibilityService {
         return false;                                     // never consume: Settings gets every key
     }
 
+    static final String COMPONENT = "dev.mortal1.launcher/dev.mortal1.launcher.SettingsSounds";
+
+    /** Adds this service to Android's enabled accessibility services if it's missing. */
+    static void ensureEnabled(android.content.Context c) {
+        if (c.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS")
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        try {
+            android.content.ContentResolver r = c.getContentResolver();
+            String on = android.provider.Settings.Secure.getString(r,
+                    android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            boolean listed = on != null && (on.contains(COMPONENT) || on.contains("dev.mortal1.launcher/.SettingsSounds"));
+            if (!listed) {
+                String v = (on == null || on.isEmpty() || "null".equals(on)) ? COMPONENT : on + ":" + COMPONENT;
+                android.provider.Settings.Secure.putString(r,
+                        android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, v);
+                Log.i(TAG, "enabled the Settings sounds service");
+            }
+            android.provider.Settings.Secure.putInt(r, android.provider.Settings.Secure.ACCESSIBILITY_ENABLED, 1);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "couldn't enable the Settings sounds service", e);
+        }
+    }
+
     private void play(int which) {
-        Log.d(TAG, "play " + which);
         if (sfx == null) sfx = new Sfx(this);
         sfx.play(which);
     }

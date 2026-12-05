@@ -61,7 +61,8 @@ if errorlevel 1 ( echo WARNING: HOME still points somewhere else - send me tv_la
 rem Android's own focus clicks off; the launcher plays its own sounds, and in Settings its accessibility
 rem service (Solaros menu sounds) plays them at the launcher's sound level
 adb.exe -s %IP% shell settings put system sound_effects_enabled 0
-adb.exe -s %IP% shell "s=$(settings get secure enabled_accessibility_services); case $s in *SettingsSounds*) ;; null) settings put secure enabled_accessibility_services dev.mortal1.launcher/.SettingsSounds ;; *) settings put secure enabled_accessibility_services $s:dev.mortal1.launcher/.SettingsSounds ;; esac; settings put secure accessibility_enabled 1"
+adb.exe -s %IP% shell pm grant dev.mortal1.launcher android.permission.WRITE_SECURE_SETTINGS
+adb.exe -s %IP% shell "s=$(settings get secure enabled_accessibility_services); case x$s in x*SettingsSounds*) ;; x|xnull) settings put secure enabled_accessibility_services dev.mortal1.launcher/.SettingsSounds ;; *) settings put secure enabled_accessibility_services $s:dev.mortal1.launcher/.SettingsSounds ;; esac; settings put secure accessibility_enabled 1"
 adb.exe -s %IP% shell input keyevent KEYCODE_HOME
 echo.
 echo Done. Press HOME on the remote to open the launcher.
