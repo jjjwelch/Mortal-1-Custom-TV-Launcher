@@ -2,6 +2,7 @@ package dev.mortal1.launcher;
 
 import android.accessibilityservice.AccessibilityService;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityEvent;
 
@@ -21,17 +22,21 @@ import android.view.accessibility.AccessibilityEvent;
  */
 public class SettingsSounds extends AccessibilityService {
     static final String SETTINGS = "com.android.tv.settings";
+    private static final String TAG = "M1Sounds";
 
     private Sfx sfx;
     private boolean inSettings;
     private long arrowAt;
 
     @Override protected void onServiceConnected() {
+        Log.i(TAG, "connected, info=" + getServiceInfo());
         if (sfx == null) sfx = new Sfx(this);
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         CharSequence pkg = e.getPackageName();
+        Log.d(TAG, "event " + AccessibilityEvent.eventTypeToString(e.getEventType()) + " pkg=" + pkg
+                + " class=" + e.getClassName());
         if (pkg == null) return;
         switch (e.getEventType()) {
             case AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED:
@@ -52,6 +57,7 @@ public class SettingsSounds extends AccessibilityService {
     }
 
     @Override protected boolean onKeyEvent(KeyEvent k) {
+        Log.d(TAG, "key " + KeyEvent.keyCodeToString(k.getKeyCode()) + " action=" + k.getAction() + " inSettings=" + inSettings);
         if (!inSettings || k.getAction() != KeyEvent.ACTION_DOWN) return false;
         switch (k.getKeyCode()) {
             case KeyEvent.KEYCODE_DPAD_UP:
@@ -74,6 +80,7 @@ public class SettingsSounds extends AccessibilityService {
     }
 
     private void play(int which) {
+        Log.d(TAG, "play " + which);
         if (sfx == null) sfx = new Sfx(this);
         sfx.play(which);
     }
