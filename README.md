@@ -102,6 +102,12 @@ readouts fade out. The solar system keeps moving behind a see-through navy panel
 - Any button brings it straight back.
 - Android's own screensaver (Daydream) is turned off, so the launcher's is the only one.
 
+### Sleep
+On the Mortal-1 custom firmware (v1.11+), the firmware's sleep service switches the HDMI output off
+after an idle hour (or on Power) and sends `dev.mortal1.launcher.SLEEP`; any key wakes it and sends
+`dev.mortal1.launcher.WAKE`. The launcher stops animating while asleep and ignores the key that woke
+the box, so pressing OK to wake doesn't launch anything.
+
 ## Sounds
 
 | Sound | When |
