@@ -55,6 +55,7 @@ public final class LauncherActivity extends Activity {
     static final String ACTION_WAKE = "dev.mortal1.launcher.WAKE";
     private boolean asleep, started, swallowWakeKey;
     private int swallowingCode = -1;
+    private long arrowAt;                        // last arrow press in a grid, for the cursor sound
     private final BroadcastReceiver sleepWake = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             if (ACTION_SLEEP.equals(i.getAction())) {
@@ -81,6 +82,14 @@ public final class LauncherActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
 
         sfx = new Sfx(this);
+        // Cursor sound in the grids: when focus moves to another card soon after an arrow press.
+        getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((oldF, newF) -> {
+            if (newF != null && oldF != null && panel != null && panel.getVisibility() == View.VISIBLE
+                    && android.os.SystemClock.uptimeMillis() - arrowAt < 400) {
+                arrowAt = 0;
+                sfx.play(Sfx.CURSOR);
+            }
+        });
         map = new OrbitMenuView(this);
         map.setSfx(sfx);
         map.setListener(this::openSector);
@@ -387,12 +396,9 @@ public final class LauncherActivity extends Activity {
             }
         }
         if (down && panel.getVisibility() == View.VISIBLE) {
-            if (isArrow(code)) {
-                View before = getCurrentFocus();
-                boolean r = super.dispatchKeyEvent(e);
-                if (getCurrentFocus() != before) sfx.play(Sfx.CURSOR);
-                return r;
-            }
+            // The grid moves focus after this method returns (Android's own focus search), so the
+            // cursor sound is played by the focus listener set up in onCreate.
+            if (isArrow(code)) { arrowAt = android.os.SystemClock.uptimeMillis(); return super.dispatchKeyEvent(e); }
             if (e.getRepeatCount() == 0) {
                 if (isOk(code)) sfx.play(Sfx.SELECT);
                 else if (code == KeyEvent.KEYCODE_BACK) sfx.play(Sfx.BACK);
