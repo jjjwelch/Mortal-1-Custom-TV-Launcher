@@ -144,7 +144,23 @@ public final class LauncherActivity extends Activity {
         reload();
         askBluetoothOnce();
         SettingsSounds.ensureEnabled(this);
+        // The box's Settings app clears Android's list of accessibility services each time it opens,
+        // which switched the Settings sounds service off just as it was needed. Watch the setting and
+        // put the service straight back (the launcher keeps running while Settings is open).
+        a11yWatch = new android.database.ContentObserver(new android.os.Handler(android.os.Looper.getMainLooper())) {
+            @Override public void onChange(boolean selfChange) {
+                map.removeCallbacks(reEnableSounds);
+                map.postDelayed(reEnableSounds, 150);
+            }
+        };
+        getContentResolver().registerContentObserver(
+                android.provider.Settings.Secure.getUriFor(android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, a11yWatch);
+        getContentResolver().registerContentObserver(
+                android.provider.Settings.Secure.getUriFor(android.provider.Settings.Secure.ACCESSIBILITY_ENABLED), false, a11yWatch);
     }
+
+    private android.database.ContentObserver a11yWatch;
+    private final Runnable reEnableSounds = () -> SettingsSounds.ensureEnabled(this);
 
     /** Android 12+: the Bluetooth symbol needs BLUETOOTH_CONNECT. Ask once; the installer grants it on the box. */
     private void askBluetoothOnce() {
@@ -159,6 +175,7 @@ public final class LauncherActivity extends Activity {
     @Override protected void onDestroy() {
         unregisterReceiver(packagesChanged);
         unregisterReceiver(sleepWake);
+        if (a11yWatch != null) getContentResolver().unregisterContentObserver(a11yWatch);
         sfx.release();
         super.onDestroy();
     }

@@ -18,9 +18,10 @@ import android.view.accessibility.AccessibilityEvent;
  *   - select: OK / Enter
  *   - back:   Back
  * Shown as Settings > Accessibility > Solaros menu sounds. The launcher turns it on whenever the
- * home screen shows (ensureEnabled), using WRITE_SECURE_SETTINGS granted by tv_launcher_install.bat, because
- * Android drops it from the enabled list whenever the launcher is stopped (an update, a restart,
- * a home-role change).
+ * home screen shows and whenever the setting is cleared (ensureEnabled, watched by LauncherActivity),
+ * using WRITE_SECURE_SETTINGS granted by tv_launcher_install.bat. The box's Settings app clears
+ * Android's accessibility service list every time it opens (seen with tv_a11y_watch.bat), and
+ * Android also drops it when the launcher is stopped.
  */
 public class SettingsSounds extends AccessibilityService {
     static final String SETTINGS = "com.android.tv.settings";
@@ -94,7 +95,8 @@ public class SettingsSounds extends AccessibilityService {
                         android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, v);
                 Log.i(TAG, "enabled the Settings sounds service");
             }
-            android.provider.Settings.Secure.putInt(r, android.provider.Settings.Secure.ACCESSIBILITY_ENABLED, 1);
+            if (android.provider.Settings.Secure.getInt(r, android.provider.Settings.Secure.ACCESSIBILITY_ENABLED, 0) != 1)
+                android.provider.Settings.Secure.putInt(r, android.provider.Settings.Secure.ACCESSIBILITY_ENABLED, 1);
         } catch (RuntimeException e) {
             Log.w(TAG, "couldn't enable the Settings sounds service", e);
         }
