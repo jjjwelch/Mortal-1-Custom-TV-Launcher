@@ -14,7 +14,7 @@ import android.view.accessibility.AccessibilityEvent;
  * so they can't follow the launcher's level. An accessibility service is the standard way for an
  * app to hear key presses and focus changes in other apps: it only listens (never consumes a key)
  * and only plays sounds while Settings is the app on screen.
- *   - cursor: the highlight moved after an arrow press
+ *   - cursor: an arrow press
  *   - select: OK / Enter
  *   - back:   Back
  * Shown as Settings > Accessibility > Solaros menu sounds. The launcher turns it on whenever the
@@ -27,54 +27,53 @@ public class SettingsSounds extends AccessibilityService {
     private static final String TAG = "M1Sounds";
 
     private Sfx sfx;
-    private boolean inSettings;
-    private long arrowAt;
 
     @Override protected void onServiceConnected() {
         Log.i(TAG, "connected");
         if (sfx == null) sfx = new Sfx(this);
     }
 
-    @Override public void onAccessibilityEvent(AccessibilityEvent e) {
-        CharSequence pkg = e.getPackageName();
-        if (pkg == null) return;
-        switch (e.getEventType()) {
-            case AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED:
-                // the app on screen changed (the on-screen keyboard counts as leaving Settings)
-                inSettings = SETTINGS.contentEquals(pkg);
-                break;
-            case AccessibilityEvent.TYPE_VIEW_FOCUSED:
-                if (SETTINGS.contentEquals(pkg)) {
-                    inSettings = true;
-                    // only highlight moves caused by an arrow press, not focus set when a page opens
-                    if (SystemClock.uptimeMillis() - arrowAt < 500) {
-                        arrowAt = 0;
-                        play(Sfx.CURSOR);
-                    }
-                }
-                break;
+    @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
+
+    /** The app whose window has input focus, asked from Android at the moment of the key press. */
+    private CharSequence activePackage() {
+        try {
+            android.view.accessibility.AccessibilityNodeInfo root = getRootInActiveWindow();
+            if (root == null) return null;
+            CharSequence p = root.getPackageName();
+            root.recycle();
+            return p;
+        } catch (RuntimeException ex) {
+            return null;
         }
     }
 
     @Override protected boolean onKeyEvent(KeyEvent k) {
-        if (!inSettings || k.getAction() != KeyEvent.ACTION_DOWN) return false;
-        switch (k.getKeyCode()) {
+        if (k.getAction() != KeyEvent.ACTION_DOWN) return false;
+        int code = k.getKeyCode();
+        int sound;
+        switch (code) {
             case KeyEvent.KEYCODE_DPAD_UP:
             case KeyEvent.KEYCODE_DPAD_DOWN:
             case KeyEvent.KEYCODE_DPAD_LEFT:
             case KeyEvent.KEYCODE_DPAD_RIGHT:
-                arrowAt = SystemClock.uptimeMillis();
-                break;
+                sound = Sfx.CURSOR; break;
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_NUMPAD_ENTER:
             case KeyEvent.KEYCODE_BUTTON_A:
-                if (k.getRepeatCount() == 0) play(Sfx.SELECT);
-                break;
+                if (k.getRepeatCount() > 0) return false;
+                sound = Sfx.SELECT; break;
             case KeyEvent.KEYCODE_BACK:
-                if (k.getRepeatCount() == 0) play(Sfx.BACK);
-                break;
+                if (k.getRepeatCount() > 0) return false;
+                sound = Sfx.BACK; break;
+            default:
+                return false;
         }
+        CharSequence pkg = activePackage();
+        boolean inSettings = pkg != null && SETTINGS.contentEquals(pkg);
+        Log.d(TAG, KeyEvent.keyCodeToString(code) + " in " + pkg + (inSettings ? " -> sound" : ""));
+        if (inSettings) play(sound);
         return false;                                     // never consume: Settings gets every key
     }
 
@@ -103,6 +102,7 @@ public class SettingsSounds extends AccessibilityService {
 
     private void play(int which) {
         if (sfx == null) sfx = new Sfx(this);
+        Log.d(TAG, "play " + which + " at level " + sfx.level());
         sfx.play(which);
     }
 
