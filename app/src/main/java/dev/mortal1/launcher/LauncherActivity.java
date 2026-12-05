@@ -48,6 +48,28 @@ public final class LauncherActivity extends Activity {
     private float dp;
     private Sfx sfx;
 
+    // Sleep: the firmware's sleep service switches HDMI off after an idle hour (or on Power) and
+    // tells us, so the animation stops while the TV is dark and the key that wakes the box doesn't
+    // also act here (pressing OK to wake shouldn't launch an app).
+    static final String ACTION_SLEEP = "dev.mortal1.launcher.SLEEP";
+    static final String ACTION_WAKE = "dev.mortal1.launcher.WAKE";
+    private boolean asleep, started, swallowWakeKey;
+    private int swallowingCode = -1;
+    private final BroadcastReceiver sleepWake = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (ACTION_SLEEP.equals(i.getAction())) {
+                asleep = true;
+                swallowWakeKey = true;
+                map.setRunning(false);
+            } else if (ACTION_WAKE.equals(i.getAction())) {
+                asleep = false;
+                swallowWakeKey = false;              // the waking key has been seen (or went to another app)
+                if (started) map.setRunning(true);
+                map.poke();
+            }
+        }
+    };
+
     private final BroadcastReceiver packagesChanged = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { reload(); }
     };
@@ -114,6 +136,10 @@ public final class LauncherActivity extends Activity {
         f.addDataScheme("package");
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(packagesChanged, f, Context.RECEIVER_EXPORTED);
         else registerReceiver(packagesChanged, f);
+        IntentFilter sw = new IntentFilter(ACTION_SLEEP);
+        sw.addAction(ACTION_WAKE);
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(sleepWake, sw, Context.RECEIVER_EXPORTED);
+        else registerReceiver(sleepWake, sw);
 
         reload();
         askBluetoothOnce();
@@ -131,6 +157,7 @@ public final class LauncherActivity extends Activity {
 
     @Override protected void onDestroy() {
         unregisterReceiver(packagesChanged);
+        unregisterReceiver(sleepWake);
         sfx.release();
         super.onDestroy();
     }
@@ -138,7 +165,7 @@ public final class LauncherActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         map.setBackgrounded(false);
-        map.setRunning(true);
+        map.setRunning(!asleep);
         map.setMenuHidden(panel.getVisibility() == View.VISIBLE);
         if (panel.getVisibility() != View.VISIBLE) map.requestFocus();
     }
@@ -149,7 +176,12 @@ public final class LauncherActivity extends Activity {
         map.setBackgrounded(true);
         super.onPause();
     }
+    @Override protected void onStart() {
+        super.onStart();
+        started = true;
+    }
     @Override protected void onStop() {
+        started = false;
         map.setRunning(false);
         super.onStop();
     }
@@ -210,7 +242,7 @@ public final class LauncherActivity extends Activity {
         grid.setAdapter(null);       // releases decoded banners
         cards = null;
         map.setMenuHidden(false);
-        map.setRunning(true);
+        map.setRunning(!asleep);
         map.requestFocus();
     }
 
@@ -331,6 +363,16 @@ public final class LauncherActivity extends Activity {
      * CURSOR when the grid focus or a moving card actually moves, SELECT for OK, BACK when Back closes something.
      */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        // The key that woke the box from sleep: swallow its press and release.
+        if (swallowWakeKey && e.getAction() == KeyEvent.ACTION_DOWN) {
+            swallowWakeKey = false;
+            swallowingCode = e.getKeyCode();
+            return true;
+        }
+        if (swallowingCode != -1 && e.getKeyCode() == swallowingCode) {
+            if (e.getAction() == KeyEvent.ACTION_UP) swallowingCode = -1;
+            return true;
+        }
         if (map != null) map.poke();
         int code = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
