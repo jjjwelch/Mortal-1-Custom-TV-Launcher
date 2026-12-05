@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Mortal-1</string>
+    <string name="settings_sounds_label">Solaros menu sounds</string>
+    <string name="settings_sounds_description">Plays the launcher\'s cursor, OK and Back sounds in Settings, at the launcher\'s sound level. It only listens to key presses and never changes them.</string>
 </resources>

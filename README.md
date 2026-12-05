@@ -126,12 +126,12 @@ the box, so pressing OK to wake doesn't launch anything.
 - They play as media, so Do Not Disturb doesn't silence them.
 - Cursor sounds play only when the focus actually moves. Held keys are rate-limited so sounds don't
   pile up.
-- The launcher moves its own highlight in the grids and dialogs, so Android's system sound never
-  doubles up with these.
-- **Settings and other apps:** on the Mortal-1 custom firmware (v1.14+), Android's system sounds are
-  remapped by the System tweaks overlay: moving the highlight plays this cursor sound (at -12 dB),
-  while OK and Back stay silent. `tv_launcher_install.bat` turns system sounds on; the **System
-  sounds** switch in Android Settings turns them off again.
+- **In Settings too:** an accessibility service in the launcher (`SettingsSounds`, shown as
+  *Solaros menu sounds* under Settings → Accessibility) plays the cursor, OK and Back sounds while
+  Android TV Settings is on screen, at the same sound level. It only listens and never consumes a
+  key. Android's own system sounds aren't used: their volume is fixed at boot, so they couldn't
+  follow the speaker button. `tv_launcher_install.bat` turns the service on and Android's own focus
+  clicks off.
 
 ## App grids
 
@@ -178,9 +178,6 @@ firmware:
 - **Fixed volume**: every stream stays at maximum, and the volume keys and volume panel do nothing.
   The TV controls loudness.
 - **No high-volume warnings.**
-- **System sounds:** moving the highlight in Settings and other apps plays the launcher's cursor
-  sound (`res/xml/audio_assets.xml`, files in `/product/media/audio/ui/` from the firmware); OK and
-  Back are silent.
 
 Notifications are silenced and hidden separately by the firmware: Do Not Disturb in priority mode
 (media and alarms only) and heads-up pop-ups off.
@@ -210,6 +207,7 @@ Plain Java and Views, no Compose. minSdk 28, targetSdk 34. No native code, so it
 | `BodyArt.java` | Per-pixel planet and moon portraits |
 | `Glyphs.java` | Sector glyphs |
 | `Sfx.java` | Interface sounds |
+| `SettingsSounds.java` | Accessibility service: the interface sounds in Android TV Settings |
 | `GlitchArt.java` | Generated icon art and glitch animation |
 | `AppCardAdapter.java` | Grid cards, focus glitch, move outline |
 | `AppRepository.java`, `AppEntry.java` | Installed launchable apps |
@@ -232,7 +230,7 @@ Run these from the platform-tools folder with the box reachable over network ADB
 
 | Script | What it does |
 | --- | --- |
-| `tv_launcher_install.bat` | Downloads the latest build (and the icon pack if missing), checks its SHA-256, installs it, grants Bluetooth access for the Bluetooth symbol, turns on system sounds and makes it HOME |
+| `tv_launcher_install.bat` | Downloads the latest build (and the icon pack if missing), checks its SHA-256, installs it, grants Bluetooth access for the Bluetooth symbol, turns on the Settings sounds service (and Android's own focus clicks off) and makes it HOME |
 | `tv_launcher_restore.bat` | Switches HOME back to Android TV Home (stock firmware only) |
 | `tv_home_fix.bat` | Forces the launcher to be HOME and logs each step |
 | `tv_only_home.bat` | Removes Android TV Home and the vendor Apps drawer so this launcher is the only home screen |

@@ -55,5 +55,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Interface sounds in Android TV Settings at the launcher's sound level (see SettingsSounds) -->
+        <service
+            android:name=".SettingsSounds"
+            android:exported="false"
+            android:label="@string/settings_sounds_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/settings_sounds" />
+        </service>
     </application>
 </manifest>

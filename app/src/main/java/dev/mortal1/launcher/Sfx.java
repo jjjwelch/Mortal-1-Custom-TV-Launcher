@@ -53,6 +53,8 @@ final class Sfx {
     }
 
     void play(int which) {
+        // re-read: the launcher and the Settings sound service share this setting
+        level = prefs.getInt("level", level);
         if (level <= 0) return;
         long now = SystemClock.uptimeMillis();
         if (now - lastAt[which] < MIN_GAP_MS) return;
