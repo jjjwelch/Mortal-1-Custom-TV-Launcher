@@ -165,6 +165,9 @@ public final class LauncherActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        // Android drops an app's accessibility service when the app is stopped (updates, restarts,
+        // home-role changes), so switch the Settings sounds service back on whenever home shows.
+        SettingsSounds.ensureEnabled(this);
         map.setBackgrounded(false);
         map.setRunning(!asleep);
         map.setMenuHidden(panel.getVisibility() == View.VISIBLE);

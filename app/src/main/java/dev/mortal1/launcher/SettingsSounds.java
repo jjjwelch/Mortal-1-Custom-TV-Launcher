@@ -17,9 +17,10 @@ import android.view.accessibility.AccessibilityEvent;
  *   - cursor: the highlight moved after an arrow press
  *   - select: OK / Enter
  *   - back:   Back
- * Shown as Settings > Accessibility > Solaros menu sounds. The launcher turns it on whenever it
- * starts (ensureEnabled), using WRITE_SECURE_SETTINGS granted by tv_launcher_install.bat, because
- * Android can drop it from the enabled list when the launcher is updated.
+ * Shown as Settings > Accessibility > Solaros menu sounds. The launcher turns it on whenever the
+ * home screen shows (ensureEnabled), using WRITE_SECURE_SETTINGS granted by tv_launcher_install.bat, because
+ * Android drops it from the enabled list whenever the launcher is stopped (an update, a restart,
+ * a home-role change).
  */
 public class SettingsSounds extends AccessibilityService {
     static final String SETTINGS = "com.android.tv.settings";
