@@ -1,7 +1,6 @@
 package dev.mortal1.launcher;
 
 import android.accessibilityservice.AccessibilityService;
-import android.os.SystemClock;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityEvent;
@@ -73,7 +72,6 @@ public class SettingsSounds extends AccessibilityService {
         }
         CharSequence pkg = activePackage();
         boolean inSettings = pkg != null && SETTINGS.contentEquals(pkg);
-        Log.d(TAG, KeyEvent.keyCodeToString(code) + " in " + pkg + (inSettings ? " -> sound" : ""));
         if (inSettings) play(sound);
         return false;                                     // never consume: Settings gets every key
     }
@@ -104,7 +102,6 @@ public class SettingsSounds extends AccessibilityService {
 
     private void play(int which) {
         if (sfx == null) sfx = new Sfx(this);
-        Log.d(TAG, "play " + which + " at level " + sfx.level());
         sfx.play(which);
     }
 

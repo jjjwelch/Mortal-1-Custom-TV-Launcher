@@ -130,9 +130,12 @@ the box, so pressing OK to wake doesn't launch anything.
   *Solaros menu sounds* under Settings → Accessibility) plays the cursor, OK and Back sounds while
   Android TV Settings is on screen, at the same sound level. It only listens and never consumes a
   key. Android's own system sounds aren't used: their volume is fixed at boot, so they couldn't
-  follow the speaker button. `tv_launcher_install.bat` turns the service on and Android's own focus
-  clicks off, and grants the launcher `WRITE_SECURE_SETTINGS` so it can switch the service back on
-  by itself whenever it starts (Android can drop it from the enabled list on an update).
+  follow the speaker button.
+- The box's Settings app clears Android's list of accessibility services every time it opens, and
+  Android drops the service when the launcher is updated or restarted. So the launcher keeps it on
+  itself: it watches that setting and switches the service straight back on, using
+  `WRITE_SECURE_SETTINGS`. The Mortal-1 firmware (v1.14+) grants that at every boot;
+  `tv_launcher_install.bat` grants it too, and turns Android's own focus clicks off.
 
 ## App grids
 
