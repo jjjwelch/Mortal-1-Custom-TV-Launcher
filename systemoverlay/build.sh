@@ -18,4 +18,4 @@ else
     -validity 10000 -dname "CN=debug" >/dev/null 2>&1
   "$BT/apksigner" sign --ks $W/debug.jks --ks-pass pass:android --out "$OUT" $W/aligned.apk
 fi
-"$BT/aapt2" dump resources "$OUT" | grep -E "config_" | head
+"$BT/aapt2" dump resources "$OUT" | grep -E "config_|audio_assets" | head

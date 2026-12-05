@@ -55,7 +55,6 @@ public final class LauncherActivity extends Activity {
     static final String ACTION_WAKE = "dev.mortal1.launcher.WAKE";
     private boolean asleep, started, swallowWakeKey;
     private int swallowingCode = -1;
-    private long arrowAt;                        // last arrow press in a grid, for the cursor sound
     private final BroadcastReceiver sleepWake = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             if (ACTION_SLEEP.equals(i.getAction())) {
@@ -82,14 +81,6 @@ public final class LauncherActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
 
         sfx = new Sfx(this);
-        // Cursor sound in the grids: when focus moves to another card soon after an arrow press.
-        getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((oldF, newF) -> {
-            if (newF != null && oldF != null && panel != null && panel.getVisibility() == View.VISIBLE
-                    && android.os.SystemClock.uptimeMillis() - arrowAt < 400) {
-                arrowAt = 0;
-                sfx.play(Sfx.CURSOR);
-            }
-        });
         map = new OrbitMenuView(this);
         map.setSfx(sfx);
         map.setListener(this::openSector);
@@ -276,10 +267,8 @@ public final class LauncherActivity extends Activity {
         // the dialog is its own window, so it gets its own key hook for the sounds
         dlg.setOnKeyListener((d, code, ev) -> {
             if (ev.getAction() != KeyEvent.ACTION_DOWN) return false;
-            if (isArrow(code)) {
-                View before = dlg.getCurrentFocus();
-                dlg.getWindow().getDecorView().post(() -> { if (dlg.getCurrentFocus() != before) sfx.play(Sfx.CURSOR); });
-            } else if (ev.getRepeatCount() == 0) {
+            if (isArrow(code)) return moveFocus(dlg.getCurrentFocus(), code);
+            if (ev.getRepeatCount() == 0) {
                 if (isOk(code)) sfx.play(Sfx.SELECT);
                 else if (code == KeyEvent.KEYCODE_BACK) sfx.play(Sfx.BACK);
             }
@@ -357,6 +346,22 @@ public final class LauncherActivity extends Activity {
 
     @Override public void onBackPressed() { closeSector(); }
 
+    /**
+     * Moves the highlight ourselves (the same focus search Android would do) and plays the cursor
+     * sound. Consuming the key stops Android adding its own system navigation sound on top, so the
+     * launcher's sound level stays in charge here. Android's system sounds are on for other apps
+     * (Settings), mapped to the same cursor sound by the firmware.
+     */
+    private boolean moveFocus(View focused, int code) {
+        if (focused == null) return false;
+        int dir = code == KeyEvent.KEYCODE_DPAD_UP ? View.FOCUS_UP
+                : code == KeyEvent.KEYCODE_DPAD_DOWN ? View.FOCUS_DOWN
+                : code == KeyEvent.KEYCODE_DPAD_LEFT ? View.FOCUS_LEFT : View.FOCUS_RIGHT;
+        View next = focused.focusSearch(dir);
+        if (next != null && next != focused && next.requestFocus(dir)) sfx.play(Sfx.CURSOR);
+        return true;
+    }
+
     private static boolean isArrow(int code) {
         return code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN
                 || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT;
@@ -396,9 +401,7 @@ public final class LauncherActivity extends Activity {
             }
         }
         if (down && panel.getVisibility() == View.VISIBLE) {
-            // The grid moves focus after this method returns (Android's own focus search), so the
-            // cursor sound is played by the focus listener set up in onCreate.
-            if (isArrow(code)) { arrowAt = android.os.SystemClock.uptimeMillis(); return super.dispatchKeyEvent(e); }
+            if (isArrow(code)) return moveFocus(getCurrentFocus(), code);
             if (e.getRepeatCount() == 0) {
                 if (isOk(code)) sfx.play(Sfx.SELECT);
                 else if (code == KeyEvent.KEYCODE_BACK) sfx.play(Sfx.BACK);

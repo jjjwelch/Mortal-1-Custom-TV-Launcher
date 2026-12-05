@@ -126,8 +126,12 @@ the box, so pressing OK to wake doesn't launch anything.
 - They play as media, so Do Not Disturb doesn't silence them.
 - Cursor sounds play only when the focus actually moves. Held keys are rate-limited so sounds don't
   pile up.
-- `tv_launcher_install.bat` turns off Android's own focus clicks so they don't double up. Android TV
-  Settings is a separate app and keeps its own (silent) behaviour.
+- The launcher moves its own highlight in the grids and dialogs, so Android's system sound never
+  doubles up with these.
+- **Settings and other apps:** on the Mortal-1 custom firmware (v1.14+), Android's system sounds are
+  remapped by the System tweaks overlay: moving the highlight plays this cursor sound (at -12 dB),
+  while OK and Back stay silent. `tv_launcher_install.bat` turns system sounds on; the **System
+  sounds** switch in Android Settings turns them off again.
 
 ## App grids
 
@@ -174,6 +178,9 @@ firmware:
 - **Fixed volume**: every stream stays at maximum, and the volume keys and volume panel do nothing.
   The TV controls loudness.
 - **No high-volume warnings.**
+- **System sounds:** moving the highlight in Settings and other apps plays the launcher's cursor
+  sound (`res/xml/audio_assets.xml`, files in `/product/media/audio/ui/` from the firmware); OK and
+  Back are silent.
 
 Notifications are silenced and hidden separately by the firmware: Do Not Disturb in priority mode
 (media and alarms only) and heads-up pop-ups off.
@@ -225,7 +232,7 @@ Run these from the platform-tools folder with the box reachable over network ADB
 
 | Script | What it does |
 | --- | --- |
-| `tv_launcher_install.bat` | Downloads the latest build (and the icon pack if missing), checks its SHA-256, installs it, grants Bluetooth access for the Bluetooth symbol, turns off Android's focus clicks and makes it HOME |
+| `tv_launcher_install.bat` | Downloads the latest build (and the icon pack if missing), checks its SHA-256, installs it, grants Bluetooth access for the Bluetooth symbol, turns on system sounds and makes it HOME |
 | `tv_launcher_restore.bat` | Switches HOME back to Android TV Home (stock firmware only) |
 | `tv_home_fix.bat` | Forces the launcher to be HOME and logs each step |
 | `tv_only_home.bat` | Removes Android TV Home and the vendor Apps drawer so this launcher is the only home screen |

@@ -5,4 +5,6 @@
     <bool name="config_useFixedVolume">true</bool>
     <!-- No "listening at high volume" warnings. -->
     <bool name="config_safe_media_volume_enabled">false</bool>
+    <!-- System sounds (see xml/audio_assets.xml) at -12 dB: the launcher's middle sound level. -->
+    <integer name="config_soundEffectVolumeDb">-12</integer>
 </resources>

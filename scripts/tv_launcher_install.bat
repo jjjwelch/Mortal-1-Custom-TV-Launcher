@@ -58,8 +58,9 @@ adb.exe -s %IP% shell pm grant com.google.android.tv.remote.service android.perm
 adb.exe -s %IP% shell cmd role get-role-holders --user 0 android.app.role.HOME
 adb.exe -s %IP% shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | findstr /c:"dev.mortal1.launcher" >nul
 if errorlevel 1 ( echo WARNING: HOME still points somewhere else - send me tv_launcher_check.txt ) else ( echo HOME is now the Mortal-1 launcher. )
-rem the launcher plays its own interface sounds; turn off Android's focus clicks so they don't double up
-adb.exe -s %IP% shell settings put system sound_effects_enabled 0
+rem Android's system sounds on: in Settings and other apps, moving the highlight plays the launcher's cursor
+rem sound (mapped by the Mortal-1 firmware). The launcher moves its own highlight, so nothing doubles up there.
+adb.exe -s %IP% shell settings put system sound_effects_enabled 1
 adb.exe -s %IP% shell input keyevent KEYCODE_HOME
 echo.
 echo Done. Press HOME on the remote to open the launcher.
