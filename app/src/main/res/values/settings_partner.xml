@@ -16,7 +16,7 @@
 <resources>
     <string name="main_pref1_key" translatable="false">mortal1_ir_remote</string>
     <string name="main_pref1_title">IR remote</string>
-    <string name="main_pref1_summary">Map another remote's buttons</string>
+    <string name="main_pref1_summary">Map another remote\'s buttons</string>
     <string name="main_pref1_content_description">IR remote</string>
     <string name="main_pref1_uri" translatable="false">content://dev.mortal1.launcher.slices/ir_remote</string>
     <string name="main_pref1_intent_action" translatable="false">dev.mortal1.launcher.action.IR_REMOTE</string>
