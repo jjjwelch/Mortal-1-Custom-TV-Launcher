@@ -3,25 +3,29 @@
   Android TV Settings partner customization (read by com.android.tv.settings.customization.Partner):
   adds "IR remote" to the main Settings list, right under Remotes & Accessories.
 
-  Settings rebuilds the main list in the order of main_preferences (and the nested
-  main_<group>_preferences arrays) and drops anything not named, so these arrays list every key of
-  its main screen (main_prefs, main_prefs_x and main_prefs_vendor; keys a layout lacks are skipped).
+  Settings' reader has two traps, both of which crash Settings if missed:
+  - it never treats a resource as missing: every name it asks for must exist (uri, intent_action,
+    content_description, summary, icon, and a main_<key>_preferences array for EVERY key listed);
+  - a pref with a _uri always becomes a slice entry; the _intent_* path is unreachable. So the entry
+    is a slice (IrRemoteSlices) whose screen has one row that opens IrRemoteActivity.
+  Settings rebuilds the list in the order given and drops keys not listed. Only general_settings is
+  listed at the top (basic_mode_suggestion, shown only in Basic mode, isn't in every layout and a
+  missing group would end the list early).
   Names must stay exactly as they are (see res/raw/keep_settings_partner.xml).
 -->
 <resources>
     <integer name="main_num_prefs">1</integer>
     <string name="main_pref1_key" translatable="false">mortal1_ir_remote</string>
     <string name="main_pref1_title">IR remote</string>
+    <string name="main_pref1_summary">Use another remote with the built-in receiver</string>
+    <string name="main_pref1_content_description">IR remote</string>
+    <string name="main_pref1_uri" translatable="false">content://dev.mortal1.launcher.slices/ir_remote</string>
     <string name="main_pref1_intent_action" translatable="false">dev.mortal1.launcher.action.IR_REMOTE</string>
     <string name="main_pref1_intent_target_package" translatable="false">dev.mortal1.launcher</string>
     <string name="main_pref1_intent_target_class" translatable="false">dev.mortal1.launcher.IrRemoteActivity</string>
 
     <string-array name="main_preferences" translatable="false">
-        <item>basic_mode_suggestion</item>
         <item>general_settings</item>
-    </string-array>
-    <string-array name="main_basic_mode_suggestion_preferences" translatable="false">
-        <item>basic_mode_exit</item>
     </string-array>
     <string-array name="main_general_settings_preferences" translatable="false">
         <item>channels_and_inputs</item>
@@ -45,4 +49,24 @@
         <item>help_and_feedback</item>
         <item>help_and_feedback_slice</item>
     </string-array>
+    <string-array name="main_channels_and_inputs_preferences" translatable="false" />
+    <string-array name="main_channels_and_inputs_slice_preferences" translatable="false" />
+    <string-array name="main_display_and_sound_preferences" translatable="false" />
+    <string-array name="main_display_and_sound_slice_preferences" translatable="false" />
+    <string-array name="main_network_preferences" translatable="false" />
+    <string-array name="main_accounts_and_sign_in_preferences" translatable="false" />
+    <string-array name="main_accounts_and_sign_in_slice_preferences" translatable="false" />
+    <string-array name="main_accounts_and_sign_in_basic_mode_preferences" translatable="false" />
+    <string-array name="main_sound_preferences" translatable="false" />
+    <string-array name="main_privacy_preferences" translatable="false" />
+    <string-array name="main_applications_preferences" translatable="false" />
+    <string-array name="main_bluetooth_preferences" translatable="false" />
+    <string-array name="main_device_pref_preferences" translatable="false" />
+    <string-array name="main_accessibility_preferences" translatable="false" />
+    <string-array name="main_remotes_and_accessories_preferences" translatable="false" />
+    <string-array name="main_connected_devices_preferences" translatable="false" />
+    <string-array name="main_connected_devices_slice_preferences" translatable="false" />
+    <string-array name="main_mortal1_ir_remote_preferences" translatable="false" />
+    <string-array name="main_help_and_feedback_preferences" translatable="false" />
+    <string-array name="main_help_and_feedback_slice_preferences" translatable="false" />
 </resources>
