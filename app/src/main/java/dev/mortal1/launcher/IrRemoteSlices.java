@@ -25,7 +25,7 @@ public class IrRemoteSlices extends SliceProvider {
     private static final SliceSpec LIST = new SliceSpec("androidx.slice.LIST", 1);
     private static final List<String> NONE = Collections.emptyList();
 
-    @Override public boolean onCreateSliceProvider() {
+    @Override public boolean onCreate() {
         grant(getContext());
         return true;
     }
@@ -38,7 +38,7 @@ public class IrRemoteSlices extends SliceProvider {
         } catch (RuntimeException ignored) {}
     }
 
-    @Override public Slice onBindSlice(Uri uri) {
+    @Override public Slice onBindSlice(Uri uri, java.util.Set<SliceSpec> specs) {
         Context c = getContext();
         Slice.Builder b = new Slice.Builder(uri, LIST);
         b.addLong(System.currentTimeMillis(), "millis", Collections.singletonList("last_updated"));
