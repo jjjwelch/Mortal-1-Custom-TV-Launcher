@@ -21,6 +21,10 @@ import android.view.accessibility.AccessibilityEvent;
  * using WRITE_SECURE_SETTINGS granted by tv_launcher_install.bat. The box's Settings app clears
  * Android's accessibility service list every time it opens (seen with tv_a11y_watch.bat), and
  * Android also drops it when the launcher is stopped.
+ *
+ * It also opens Settings > IR remote: this Settings build can show an added (partner) entry but gives
+ * it nothing to open, so OK or Right on the focused "IR remote" row starts IrRemoteActivity here,
+ * and those two key presses (only those) are consumed.
  */
 public class SettingsSounds extends AccessibilityService {
     static final String SETTINGS = "com.android.tv.settings";
@@ -48,9 +52,48 @@ public class SettingsSounds extends AccessibilityService {
         }
     }
 
+    static final String IR_TITLE = "IR remote";
+    private int consumeUp = -1;
+
+    /** True if the row with focus in Settings is the added "IR remote" entry. */
+    private boolean irRowFocused() {
+        android.view.accessibility.AccessibilityNodeInfo root = null, f = null;
+        try {
+            root = getRootInActiveWindow();
+            if (root == null || !SETTINGS.contentEquals(String.valueOf(root.getPackageName()))) return false;
+            f = root.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT);
+            return f != null && hasTitle(f, 0);
+        } catch (RuntimeException ex) {
+            return false;
+        }
+    }
+
+    private static boolean hasTitle(android.view.accessibility.AccessibilityNodeInfo n, int depth) {
+        if (n == null || depth > 4) return false;
+        if (IR_TITLE.contentEquals(String.valueOf(n.getText()))) return true;
+        for (int i = 0; i < n.getChildCount(); i++) if (hasTitle(n.getChild(i), depth + 1)) return true;
+        return false;
+    }
+
     @Override protected boolean onKeyEvent(KeyEvent k) {
-        if (k.getAction() != KeyEvent.ACTION_DOWN) return false;
         int code = k.getKeyCode();
+        if (k.getAction() == KeyEvent.ACTION_UP) {
+            if (code == consumeUp) { consumeUp = -1; return true; }
+            return false;
+        }
+        if (k.getAction() != KeyEvent.ACTION_DOWN) return false;
+        if (k.getRepeatCount() == 0 && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
+                || code == KeyEvent.KEYCODE_NUMPAD_ENTER || code == KeyEvent.KEYCODE_DPAD_RIGHT) && irRowFocused()) {
+            consumeUp = code;
+            play(Sfx.SELECT);
+            try {
+                startActivity(new android.content.Intent(this, IrRemoteActivity.class)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException ex) {
+                Log.w(TAG, "couldn't open the IR remote screen", ex);
+            }
+            return true;
+        }
         int sound;
         switch (code) {
             case KeyEvent.KEYCODE_DPAD_UP:
@@ -73,7 +116,7 @@ public class SettingsSounds extends AccessibilityService {
         CharSequence pkg = activePackage();
         boolean inSettings = pkg != null && SETTINGS.contentEquals(pkg);
         if (inSettings) play(sound);
-        return false;                                     // never consume: Settings gets every key
+        return false;                                     // Settings gets every other key
     }
 
     static final String COMPONENT = "dev.mortal1.launcher/dev.mortal1.launcher.SettingsSounds";

@@ -73,17 +73,6 @@
             </intent-filter>
         </activity>
 
-        <!-- The page behind Settings > IR remote (Settings' partner entries can only be slices) -->
-        <provider
-            android:name=".IrRemoteSlices"
-            android:authorities="dev.mortal1.launcher.slices"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.app.slice.category.SLICE" />
-            </intent-filter>
-        </provider>
-
         <!-- Marks the launcher as Android TV Settings' partner customization app (adds the IR remote
              entry to the main Settings list; see res/values/settings_partner.xml) -->
         <receiver android:name=".SettingsPartner" android:exported="true">

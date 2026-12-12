@@ -8,13 +8,15 @@
   any key not listed. So every screen gets <screen>_num_prefs, <screen>_preferences with its full
   key list, and a <screen>_<key>_preferences array for every key, copied from the layouts this
   box's Settings uses (config_tvSettingsFlavor = TwoPanel).
-  A pref with a _uri always becomes a slice entry (IrRemoteSlices).
+  A pref with a _uri always becomes a slice entry, which this Settings gives nothing to open, so
+  SettingsSounds (the launcher's accessibility service) opens IrRemoteActivity on OK/Right there.
+  The _uri / _intent_* values are only there because Settings reads them.
   Names must stay exactly as they are (see res/raw/keep_settings_partner.xml).
 -->
 <resources>
     <string name="main_pref1_key" translatable="false">mortal1_ir_remote</string>
     <string name="main_pref1_title">IR remote</string>
-    <string name="main_pref1_summary">Use another remote with the built-in receiver</string>
+    <string name="main_pref1_summary">Map another remote's buttons</string>
     <string name="main_pref1_content_description">IR remote</string>
     <string name="main_pref1_uri" translatable="false">content://dev.mortal1.launcher.slices/ir_remote</string>
     <string name="main_pref1_intent_action" translatable="false">dev.mortal1.launcher.action.IR_REMOTE</string>

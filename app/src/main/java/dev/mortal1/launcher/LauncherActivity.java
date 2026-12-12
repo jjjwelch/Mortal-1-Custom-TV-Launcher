@@ -144,7 +144,6 @@ public final class LauncherActivity extends Activity {
         reload();
         askBluetoothOnce();
         SettingsSounds.ensureEnabled(this);
-        IrRemoteSlices.grant(this);
         // The box's Settings app clears Android's list of accessibility services each time it opens,
         // which switched the Settings sounds service off just as it was needed. Watch the setting and
         // put the service straight back (the launcher keeps running while Settings is open).
