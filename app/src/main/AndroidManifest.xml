@@ -60,6 +60,27 @@
             </intent-filter>
         </activity>
 
+        <!-- Settings > IR remote: map any NEC IR remote's buttons (see IrRemoteActivity) -->
+        <activity
+            android:name=".IrRemoteActivity"
+            android:exported="true"
+            android:screenOrientation="landscape"
+            android:excludeFromRecents="true"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode|density">
+            <intent-filter>
+                <action android:name="dev.mortal1.launcher.action.IR_REMOTE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Marks the launcher as Android TV Settings' partner customization app (adds the IR remote
+             entry to the main Settings list; see res/values/settings_partner.xml) -->
+        <receiver android:name=".SettingsPartner" android:exported="true">
+            <intent-filter>
+                <action android:name="com.tv.settings.action.PARTNER_CUSTOMIZATION" />
+            </intent-filter>
+        </receiver>
+
         <!-- Interface sounds in Android TV Settings at the launcher's sound level (see SettingsSounds) -->
         <service
             android:name=".SettingsSounds"

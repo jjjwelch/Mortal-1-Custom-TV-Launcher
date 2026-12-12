@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android TV Settings reads these by name from the launcher (partner customization). -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@integer/main_*,@string/main_*,@array/main_*,@drawable/main_*"
+    tools:shrinkMode="strict" />
