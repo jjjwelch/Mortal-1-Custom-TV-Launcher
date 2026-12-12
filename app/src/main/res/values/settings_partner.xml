@@ -1,20 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Android TV Settings partner customization (read by com.android.tv.settings.customization.Partner):
-  adds "IR remote" to the main Settings list, right under Remotes & Accessories.
+  adds "IR remote" to the main Settings list, after Remotes & Accessories.
 
-  Settings' reader has two traps, both of which crash Settings if missed:
-  - it never treats a resource as missing: every name it asks for must exist (uri, intent_action,
-    content_description, summary, icon, and a main_<key>_preferences array for EVERY key listed);
-  - a pref with a _uri always becomes a slice entry; the _intent_* path is unreachable. So the entry
-    is a slice (IrRemoteSlices) whose screen has one row that opens IrRemoteActivity.
-  Settings rebuilds the list in the order given and drops keys not listed. Only general_settings is
-  listed at the top (basic_mode_suggestion, shown only in Basic mode, isn't in every layout and a
-  missing group would end the list early).
+  Settings' reader never treats a resource as missing (a missing one crashes Settings), and it
+  applies the customization to seven screens, rebuilding each in the order given here and dropping
+  any key not listed. So every screen gets <screen>_num_prefs, <screen>_preferences with its full
+  key list, and a <screen>_<key>_preferences array for every key, copied from the layouts this
+  box's Settings uses (config_tvSettingsFlavor = TwoPanel).
+  A pref with a _uri always becomes a slice entry (IrRemoteSlices).
   Names must stay exactly as they are (see res/raw/keep_settings_partner.xml).
 -->
 <resources>
-    <integer name="main_num_prefs">1</integer>
     <string name="main_pref1_key" translatable="false">mortal1_ir_remote</string>
     <string name="main_pref1_title">IR remote</string>
     <string name="main_pref1_summary">Use another remote with the built-in receiver</string>
@@ -24,20 +21,18 @@
     <string name="main_pref1_intent_target_package" translatable="false">dev.mortal1.launcher</string>
     <string name="main_pref1_intent_target_class" translatable="false">dev.mortal1.launcher.IrRemoteActivity</string>
 
+    <!-- main: res/xml/main_prefs.xml (TwoPanel layout) -->
+    <integer name="main_num_prefs">1</integer>
     <string-array name="main_preferences" translatable="false">
         <item>general_settings</item>
     </string-array>
     <string-array name="main_general_settings_preferences" translatable="false">
-        <item>channels_and_inputs</item>
-        <item>channels_and_inputs_slice</item>
-        <item>display_and_sound</item>
-        <item>display_and_sound_slice</item>
         <item>network</item>
         <item>accounts_and_sign_in</item>
         <item>accounts_and_sign_in_slice</item>
-        <item>accounts_and_sign_in_basic_mode</item>
         <item>sound</item>
         <item>privacy</item>
+        <item>display_and_sound</item>
         <item>applications</item>
         <item>bluetooth</item>
         <item>device_pref</item>
@@ -46,19 +41,13 @@
         <item>connected_devices</item>
         <item>connected_devices_slice</item>
         <item>mortal1_ir_remote</item>
-        <item>help_and_feedback</item>
-        <item>help_and_feedback_slice</item>
     </string-array>
-    <string-array name="main_channels_and_inputs_preferences" translatable="false" />
-    <string-array name="main_channels_and_inputs_slice_preferences" translatable="false" />
-    <string-array name="main_display_and_sound_preferences" translatable="false" />
-    <string-array name="main_display_and_sound_slice_preferences" translatable="false" />
     <string-array name="main_network_preferences" translatable="false" />
     <string-array name="main_accounts_and_sign_in_preferences" translatable="false" />
     <string-array name="main_accounts_and_sign_in_slice_preferences" translatable="false" />
-    <string-array name="main_accounts_and_sign_in_basic_mode_preferences" translatable="false" />
     <string-array name="main_sound_preferences" translatable="false" />
     <string-array name="main_privacy_preferences" translatable="false" />
+    <string-array name="main_display_and_sound_preferences" translatable="false" />
     <string-array name="main_applications_preferences" translatable="false" />
     <string-array name="main_bluetooth_preferences" translatable="false" />
     <string-array name="main_device_pref_preferences" translatable="false" />
@@ -67,6 +56,138 @@
     <string-array name="main_connected_devices_preferences" translatable="false" />
     <string-array name="main_connected_devices_slice_preferences" translatable="false" />
     <string-array name="main_mortal1_ir_remote_preferences" translatable="false" />
-    <string-array name="main_help_and_feedback_preferences" translatable="false" />
-    <string-array name="main_help_and_feedback_slice_preferences" translatable="false" />
+
+    <!-- device: res/xml/device_two_panel.xml (TwoPanel layout) -->
+    <integer name="device_num_prefs">0</integer>
+    <string-array name="device_preferences" translatable="false">
+        <item>daydream</item>
+        <item>power_and_energy</item>
+        <item>about_device</item>
+        <item>date_time</item>
+        <item>display</item>
+        <item>language</item>
+        <item>keyboard</item>
+        <item>sound_effects</item>
+        <item>storage</item>
+        <item>home</item>
+        <item>energysaver</item>
+        <item>developer</item>
+        <item>overlay_internal</item>
+        <item>fastpair_slice</item>
+        <item>reboot</item>
+    </string-array>
+    <string-array name="device_daydream_preferences" translatable="false" />
+    <string-array name="device_power_and_energy_preferences" translatable="false" />
+    <string-array name="device_about_device_preferences" translatable="false" />
+    <string-array name="device_date_time_preferences" translatable="false" />
+    <string-array name="device_display_preferences" translatable="false" />
+    <string-array name="device_language_preferences" translatable="false" />
+    <string-array name="device_keyboard_preferences" translatable="false" />
+    <string-array name="device_sound_effects_preferences" translatable="false" />
+    <string-array name="device_storage_preferences" translatable="false" />
+    <string-array name="device_home_preferences" translatable="false" />
+    <string-array name="device_energysaver_preferences" translatable="false" />
+    <string-array name="device_developer_preferences" translatable="false" />
+    <string-array name="device_overlay_internal_preferences" translatable="false" />
+    <string-array name="device_fastpair_slice_preferences" translatable="false" />
+    <string-array name="device_reboot_preferences" translatable="false" />
+
+    <!-- power_and_energy: res/xml/power_and_energy.xml (TwoPanel layout) -->
+    <integer name="power_and_energy_num_prefs">0</integer>
+    <string-array name="power_and_energy_preferences" translatable="false">
+        <item>limit_network_in_standby</item>
+        <item>energy_modes</item>
+        <item>shutofftimer</item>
+        <item>power_on_behavior</item>
+    </string-array>
+    <string-array name="power_and_energy_limit_network_in_standby_preferences" translatable="false" />
+    <string-array name="power_and_energy_energy_modes_preferences" translatable="false" />
+    <string-array name="power_and_energy_shutofftimer_preferences" translatable="false" />
+    <string-array name="power_and_energy_power_on_behavior_preferences" translatable="false" />
+
+    <!-- device_info: res/xml/device_info_settings.xml (TwoPanel layout) -->
+    <integer name="device_info_num_prefs">0</integer>
+    <string-array name="device_info_preferences" translatable="false">
+        <item>tutorials</item>
+        <item>system_update_settings</item>
+        <item>additional_system_update_settings</item>
+        <item>device_name</item>
+        <item>reset</item>
+        <item>status_info</item>
+        <item>manual</item>
+        <item>container</item>
+        <item>regulatory_info</item>
+        <item>device_feedback</item>
+        <item>device_model</item>
+        <item>device_mode</item>
+        <item>firmware_version</item>
+        <item>security_patch</item>
+        <item>fcc_equipment_id</item>
+        <item>baseband_version</item>
+        <item>kernel_version</item>
+        <item>build_number</item>
+        <item>selinux_status</item>
+        <item>general_info</item>
+    </string-array>
+    <string-array name="device_info_tutorials_preferences" translatable="false" />
+    <string-array name="device_info_system_update_settings_preferences" translatable="false" />
+    <string-array name="device_info_additional_system_update_settings_preferences" translatable="false" />
+    <string-array name="device_info_device_name_preferences" translatable="false" />
+    <string-array name="device_info_reset_preferences" translatable="false" />
+    <string-array name="device_info_status_info_preferences" translatable="false" />
+    <string-array name="device_info_manual_preferences" translatable="false" />
+    <string-array name="device_info_container_preferences" translatable="false" />
+    <string-array name="device_info_regulatory_info_preferences" translatable="false" />
+    <string-array name="device_info_device_feedback_preferences" translatable="false" />
+    <string-array name="device_info_device_model_preferences" translatable="false" />
+    <string-array name="device_info_device_mode_preferences" translatable="false" />
+    <string-array name="device_info_firmware_version_preferences" translatable="false" />
+    <string-array name="device_info_security_patch_preferences" translatable="false" />
+    <string-array name="device_info_fcc_equipment_id_preferences" translatable="false" />
+    <string-array name="device_info_baseband_version_preferences" translatable="false" />
+    <string-array name="device_info_kernel_version_preferences" translatable="false" />
+    <string-array name="device_info_build_number_preferences" translatable="false" />
+    <string-array name="device_info_selinux_status_preferences" translatable="false" />
+    <string-array name="device_info_general_info_preferences" translatable="false" />
+
+    <!-- channels_and_inputs: res/xml/channels_and_inputs_vendor.xml (TwoPanel layout) -->
+    <integer name="channels_and_inputs_num_prefs">0</integer>
+    <string-array name="channels_and_inputs_preferences" translatable="false">
+        <item>channels</item>
+        <item>externalInputs</item>
+    </string-array>
+    <string-array name="channels_and_inputs_channels_preferences" translatable="false" />
+    <string-array name="channels_and_inputs_externalInputs_preferences" translatable="false" />
+
+    <!-- reset_options: res/xml/reset_options_vendor.xml (TwoPanel layout) -->
+    <integer name="reset_options_num_prefs">0</integer>
+    <string-array name="reset_options_preferences" translatable="false">
+        <item>reset</item>
+    </string-array>
+    <string-array name="reset_options_reset_preferences" translatable="false" />
+
+    <!-- preview_display: res/xml/preview_display_vendor.xml (TwoPanel layout) -->
+    <integer name="preview_display_num_prefs">0</integer>
+    <string-array name="preview_display_preferences" translatable="false">
+        <item>display_category</item>
+        <item>font_scale</item>
+        <item>match_content_dynamic_range</item>
+        <item>match_content_frame_rate</item>
+        <item>resolution_selection</item>
+        <item>advanced_display_settings</item>
+        <item>picture_vendor_settings</item>
+        <item>sound_category</item>
+        <item>advanced_sound_settings</item>
+        <item>sound_vendor_settings</item>
+    </string-array>
+    <string-array name="preview_display_display_category_preferences" translatable="false" />
+    <string-array name="preview_display_font_scale_preferences" translatable="false" />
+    <string-array name="preview_display_match_content_dynamic_range_preferences" translatable="false" />
+    <string-array name="preview_display_match_content_frame_rate_preferences" translatable="false" />
+    <string-array name="preview_display_resolution_selection_preferences" translatable="false" />
+    <string-array name="preview_display_advanced_display_settings_preferences" translatable="false" />
+    <string-array name="preview_display_picture_vendor_settings_preferences" translatable="false" />
+    <string-array name="preview_display_sound_category_preferences" translatable="false" />
+    <string-array name="preview_display_advanced_sound_settings_preferences" translatable="false" />
+    <string-array name="preview_display_sound_vendor_settings_preferences" translatable="false" />
 </resources>

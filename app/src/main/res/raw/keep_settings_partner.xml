@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android TV Settings reads these by name from the launcher (partner customization). -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@integer/main_*,@string/main_*,@array/main_*,@drawable/main_*"
+    tools:keep="@integer/main_*,@array/main_*,@integer/device_*,@array/device_*,@integer/power_and_energy_*,@array/power_and_energy_*,@integer/device_info_*,@array/device_info_*,@integer/channels_and_inputs_*,@array/channels_and_inputs_*,@integer/reset_options_*,@array/reset_options_*,@integer/preview_display_*,@array/preview_display_*,@string/main_pref1_*,@drawable/main_pref1_*"
     tools:shrinkMode="strict" />
