@@ -47,6 +47,8 @@ if errorlevel 1 (
   adb.exe -s %IP% uninstall dev.mortal1.launcher
   adb.exe -s %IP% install "%DL%\Mortal1-Launcher.apk" || goto :fail
 )
+rem Settings keeps the launcher's old resources (its IR remote entry) until it restarts
+adb.exe -s %IP% shell am force-stop com.android.tv.settings
 echo.
 rem lets the launcher show the Bluetooth symbol while a device is connected
 adb.exe -s %IP% shell pm grant dev.mortal1.launcher android.permission.BLUETOOTH_CONNECT 2>nul

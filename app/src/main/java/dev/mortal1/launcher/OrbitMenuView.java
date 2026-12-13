@@ -885,6 +885,7 @@ final class OrbitMenuView extends View {
     /**
      * ▲▼ loop: sectors top to bottom, then the gear, then the sound button, then back to the first
      * sector (reverse going up). OK on the gear opens Settings; OK on the sound button toggles sounds.
+     * Back on either corner button goes back to the selector, on Video Apps.
      */
     @Override public boolean onKeyDown(int keyCode, KeyEvent e) {
         poke();
@@ -892,6 +893,17 @@ final class OrbitMenuView extends View {
         boolean up = keyCode == KeyEvent.KEYCODE_DPAD_UP, down = keyCode == KeyEvent.KEYCODE_DPAD_DOWN;
         boolean ok = isOk(keyCode) && e.getRepeatCount() == 0;
         boolean side = keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT;
+        if ((gearFocused || soundFocused) && keyCode == KeyEvent.KEYCODE_BACK) {
+            // Back from the corner buttons returns to the selector, on Video Apps
+            if (e.getRepeatCount() == 0) {
+                sound(Sfx.BACK);
+                focusCorner(false, false);
+                int v = 0;
+                for (int i = 0; i < items.size(); i++) if (Sectors.VIDEO.equals(items.get(i).name)) { v = i; break; }
+                jumpTo(v);
+            }
+            return true;
+        }
         if (gearFocused) {
             if (down) { sound(Sfx.DOWN); focusCorner(false, true); return true; }
             if (up) { sound(Sfx.UP); focusCorner(false, false); jumpTo(items.size() - 1); return true; }
