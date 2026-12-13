@@ -37,7 +37,19 @@ public class SettingsSounds extends AccessibilityService {
         if (sfx == null) sfx = new Sfx(this);
     }
 
-    @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
+    /** Whether Settings' focused row is the "IR remote" entry, from Settings' own focus events
+     *  (the window-content cache read at key time can lag a row behind). */
+    private volatile boolean irFocused;
+
+    @Override public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (!SETTINGS.contentEquals(String.valueOf(e.getPackageName()))) return;
+        if (e.getEventType() == AccessibilityEvent.TYPE_VIEW_FOCUSED) {
+            android.view.accessibility.AccessibilityNodeInfo n = e.getSource();
+            irFocused = hasTitle(n, 0);
+        } else if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            irFocused = false;
+        }
+    }
 
     /** The app whose window has input focus, asked from Android at the moment of the key press. */
     private CharSequence activePackage() {
@@ -57,15 +69,7 @@ public class SettingsSounds extends AccessibilityService {
 
     /** True if the row with focus in Settings is the added "IR remote" entry. */
     private boolean irRowFocused() {
-        android.view.accessibility.AccessibilityNodeInfo root = null, f = null;
-        try {
-            root = getRootInActiveWindow();
-            if (root == null || !SETTINGS.contentEquals(String.valueOf(root.getPackageName()))) return false;
-            f = root.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT);
-            return f != null && hasTitle(f, 0);
-        } catch (RuntimeException ex) {
-            return false;
-        }
+        return irFocused && SETTINGS.contentEquals(String.valueOf(activePackage()));
     }
 
     private static boolean hasTitle(android.view.accessibility.AccessibilityNodeInfo n, int depth) {

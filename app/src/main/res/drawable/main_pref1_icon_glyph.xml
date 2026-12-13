@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- IR remote glyph in the style of TV Settings' Material icons: a remote with a d-pad and buttons,
+     sending a beam -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp" android:height="32dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/main_pref1_icon_glyph" android:fillType="evenOdd"
+        android:pathData="M9,9h6c0.55,0 1,0.45 1,1v12c0,0.55 -0.45,1 -1,1h-6c-0.55,0 -1,-0.45 -1,-1v-12c0,-0.55 0.45,-1 1,-1z
+            M12,10.4c-1.22,0 -2.2,0.98 -2.2,2.2s0.98,2.2 2.2,2.2s2.2,-0.98 2.2,-2.2s-0.98,-2.2 -2.2,-2.2z
+            M12,11.7c-0.5,0 -0.9,0.4 -0.9,0.9s0.4,0.9 0.9,0.9s0.9,-0.4 0.9,-0.9s-0.4,-0.9 -0.9,-0.9z
+            M9.6,16.4h1.6v1.4h-1.6z M12.8,16.4h1.6v1.4h-1.6z M9.6,19.2h1.6v1.4h-1.6z M12.8,19.2h1.6v1.4h-1.6z" />
+    <path android:fillColor="@color/main_pref1_icon_glyph"
+        android:pathData="M7.05,6.05L8.46,7.46C9.37,6.56 10.62,6 12,6c1.38,0 2.63,0.56 3.54,1.46L16.95,6.05C15.68,4.78 13.93,4 12,4C10.07,4 8.32,4.78 7.05,6.05Z" />
+</vector>
