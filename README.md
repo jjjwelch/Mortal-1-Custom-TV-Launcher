@@ -137,6 +137,24 @@ the box, so pressing OK to wake doesn't launch anything.
   `WRITE_SECURE_SETTINGS`. The Mortal-1 firmware (v1.14+) grants that at every boot;
   `tv_launcher_install.bat` grants it too, and turns Android's own focus clicks off.
 
+## IR remote (Settings → IR remote)
+
+Maps another IR remote's buttons to the box's, through the box's built-in receiver. It needs the
+Mortal-1 firmware's `m1irmapd` helper (v1.15 or later), which decodes every NEC-style remote; see
+[`tools/irmap`](https://github.com/jjjwelch/Mortal-1-Android-TV-Box-RK3528-3518-Custom-FW/tree/main/tools/irmap).
+
+- **Entry:** "IR remote" sits in the main Settings list after Remotes & Accessories. It is added
+  through TV Settings' partner customization (`SettingsPartner`, `res/values/settings_partner.xml`).
+  That Settings build crashes on any missing partner resource, so the file lists every customizable
+  screen's full layout, and it gives the entry nothing to open, so the Settings-sounds service opens
+  the screen on OK or Right there.
+- **Screen** (`IrRemoteActivity`, `IrRemoteView`): the buttons of a cable-style remote (Menu, Info,
+  arrows, OK, Guide, Back, colours, playback, Last, Mute, CH+/−, 0–9) plus Home and Power, drawn in the
+  Settings theme over the launcher's sky. OK, then press the button on the remote; hold OK (or Menu)
+  to clear one; "Clear all mappings" asks twice. Codes from the box's own remote are ignored.
+- **Storage:** `files/irmap.txt`, one line per button (`usercode code linuxkey id`), which the
+  helper re-reads when it changes.
+
 ## App grids
 
 - A grid of 16:9 cards, four per row. Only the focused card animates, to stay smooth on the box's
