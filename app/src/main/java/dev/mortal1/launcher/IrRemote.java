@@ -41,7 +41,6 @@ final class IrRemote {
         b.add(new Button("pause", "Pause", "pause", 201));         // KEY_PAUSECD -> MEDIA_PAUSE
         b.add(new Button("next", "Next", "next", 163));
         b.add(new Button("last", "Last", "last", 405));            // LAST_CHANNEL
-        b.add(new Button("mute", "Mute", "mute", 113));
         b.add(new Button("chup", "Channel up", "CH+", 402));
         b.add(new Button("chdown", "Channel down", "CH−", 403));
         for (int i = 1; i <= 9; i++) b.add(new Button(String.valueOf(i), String.valueOf(i), String.valueOf(i), 1 + i));

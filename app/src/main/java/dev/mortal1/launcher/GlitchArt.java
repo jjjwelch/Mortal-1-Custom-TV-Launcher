@@ -35,7 +35,7 @@ final class GlitchArt {
 
     private GlitchArt() {}
 
-    /** Clean (un-split) logo: icon + name, centred in the upper ~60% of the banner. */
+    /** Clean (un-split) logo: icon + name, centred on the banner's middle like the pack's own art (measured: median centre 0.50 of the height). */
     static Bitmap logo(Context c, AppEntry app) {
         if (IconPack.PACK.equals(app.component.getPackageName())) return packLogo();
         Drawable icon = null;
@@ -56,7 +56,7 @@ final class GlitchArt {
         while (tp.measureText(name) > maxText && ts > 16) { ts -= 1; tp.setTextSize(ts); }
         float textW = Math.min(tp.measureText(name), maxText);
         float total = iconSize + gap + textW;
-        float left = (W - total) / 2f, midY = 60;
+        float left = (W - total) / 2f, midY = 90;
 
         Bitmap ib = markOf(icon, iconSize);
         cv.drawBitmap(ib, left, midY - iconSize / 2f, null);
@@ -133,7 +133,7 @@ final class GlitchArt {
         sp.setLetterSpacing(0.18f);
         String l1 = "GLITCH", l2 = "REFLECTIONS";
         float subW = sp.measureText(l2), gap = 14;
-        float left = (W - markW - gap - subW) / 2f, midY = 60;
+        float left = (W - markW - gap - subW) / 2f, midY = 90;
         cv.drawText(mark, left, midY - (fm.ascent + fm.descent) / 2f, tp);
         // a thin "scan" cut through the mark
         Paint cut = new Paint();
@@ -145,7 +145,7 @@ final class GlitchArt {
         return b;
     }
 
-    static final int REFL_TOP = 92;
+    static final int REFL_TOP = 122;          // mirror line right under the logo (rows ~61-119)
 
     /** The logo flipped under itself and faded out. Made once per app. */
     static Bitmap reflection(Bitmap logo) {
@@ -153,7 +153,7 @@ final class GlitchArt {
         Canvas rc = new Canvas(refl);
         rc.save();
         rc.scale(1, -1);
-        rc.drawBitmap(logo, 0, -(REFL_TOP - 2), null);     // logo row 90 lands on the mirror line
+        rc.drawBitmap(logo, 0, -(REFL_TOP - 2), null);     // logo row 120 lands on the mirror line
         rc.restore();
         Paint fade = new Paint();
         fade.setShader(new LinearGradient(0, 0, 0, 46, 0x66FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));

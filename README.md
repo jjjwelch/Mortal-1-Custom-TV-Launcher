@@ -149,7 +149,7 @@ Mortal-1 firmware's `m1irmapd` helper (v1.15 or later), which decodes every NEC-
   screen's full layout, and it gives the entry nothing to open, so the Settings-sounds service opens
   the screen on OK or Right there.
 - **Screen** (`IrRemoteActivity`, `IrRemoteView`): the buttons of a cable-style remote (Menu, Info,
-  arrows, OK, Guide, Back, colours, playback, Last, Mute, CH+/−, 0–9) plus Home and Power, drawn in the
+  arrows, OK, Guide, Back, colours, playback, Last, CH+/−, 0–9) plus Home and Power, drawn in the
   Settings theme over the launcher's sky. OK, then press the button on the remote; hold OK (or Menu)
   to clear one; "Clear all mappings" asks twice. Codes from the box's own remote are ignored.
 - **Storage:** `files/irmap.txt`, one line per button (`usercode code linuxkey id`), which the

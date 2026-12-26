@@ -179,6 +179,10 @@ public class IrRemoteActivity extends Activity implements IrRemoteView.Host {
                 if (f.length >= 4) mapping.put(f[3], f[0] + " " + f[1]);
             }
         } catch (IOException ignored) {}
+        // drop mappings for buttons no longer offered (Mute was removed), so they stop working too
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (IrRemote.Button b : IrRemote.BUTTONS) ids.add(b.id);
+        if (mapping.keySet().retainAll(ids)) save();
     }
 
     private void save() {
